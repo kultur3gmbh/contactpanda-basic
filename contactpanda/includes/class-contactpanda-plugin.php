@@ -2068,10 +2068,12 @@ final class ContactPanda_Plugin {
 
 	/** Explain user-relevant changes and provide a prepared feedback path. */
 	private static function render_dashboard_release_news() {
-		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Dashboard areas follow the available menu entries.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Primary contact details are shown first; address edits can be cancelled.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Consistent action buttons and centered selection controls.', 'contactpanda' ) . '</li></ul></article>';
+		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'WordPress account dialogs are fully visible above the person details.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
 		$feedback_url = add_query_arg( array( 'page' => 'contactpanda-business-support', 'new' => 1, 'source' => 'contactpanda-dashboard', 'subject' => __( 'Feedback from ContactPanda dashboard', 'contactpanda' ) ), admin_url( 'admin.php' ) );
 		if ( ! defined( 'CONTACTPANDA_BUSINESS_VERSION' ) ) $feedback_url = apply_filters( 'contactpanda_feedback_url', 'https://pandacosmo.com/' );
-		echo '<article class="contactpanda-card contactpanda-dashboard-feedback"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><div><h2>' . esc_html__( 'Have you noticed something?', 'contactpanda' ) . '</h2><p>' . esc_html__( 'Send feedback without having to collect technical details yourself. When Support Desk is available, the current page and version are prepared automatically.', 'contactpanda' ) . '</p><a class="button" href="' . esc_url( $feedback_url ) . '">' . esc_html__( 'Send feedback', 'contactpanda' ) . '</a></div></article></section>';
+		echo '<article class="contactpanda-card contactpanda-dashboard-feedback"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><div><h2>' . esc_html__( 'Have you noticed something?', 'contactpanda' ) . '</h2><p>' . esc_html__( 'Send feedback without having to collect technical details yourself. When Support Desk is available, the current page and version are prepared automatically.', 'contactpanda' ) . '</p><a class="button" href="' . esc_url( $feedback_url ) . '">' . esc_html__( 'Send feedback', 'contactpanda' ) . '</a></div></article>';
+		do_action( 'contactpanda_dashboard_release_news' );
+		echo '</section>';
 	}
 
 	private static function dashboard_people_count() {
@@ -4975,8 +4977,8 @@ final class ContactPanda_Plugin {
 		$source_user = $linked_id ? get_user_by( 'id', $linked_id ) : false;
 		$counts = apply_filters( 'contactpanda_wordpress_account_access_counts', array(), $contact_id, $source );
 		$default_username = sanitize_user( strtolower( trim( $contact['first_name'] . '.' . $contact['last_name'], '.' ) ), true );
-		echo '<div class="contactpanda-consent-modal contactpanda-user-account-modal" hidden><div class="contactpanda-modal-panel" data-contact="' . esc_attr( $contact_id ) . '" data-revision="' . esc_attr( $accounts::revision( $contact ) ) . '" data-cp-account-fields data-original-email="' . esc_attr( $contact['email'] ?? '' ) . '" data-user-email="' . esc_attr( $source_user ? $source_user->user_email : '' ) . '">';
-		echo '<h2 data-cp-account-title></h2>';
+		echo '<dialog class="contactpanda-consent-modal contactpanda-user-account-modal" aria-labelledby="contactpanda-account-dialog-title" hidden><div class="contactpanda-modal-panel" data-contact="' . esc_attr( $contact_id ) . '" data-revision="' . esc_attr( $accounts::revision( $contact ) ) . '" data-cp-account-fields data-original-email="' . esc_attr( $contact['email'] ?? '' ) . '" data-user-email="' . esc_attr( $source_user ? $source_user->user_email : '' ) . '">';
+		echo '<h2 id="contactpanda-account-dialog-title" data-cp-account-title></h2>';
 		if ( $source_user || ! empty( $source['id'] ) ) {
 			/* translators: %s: username of the account currently linked to the person. */
 			$current = $source_user ? sprintf( __( 'Current account: %s', 'contactpanda' ), $source_user->user_login ) : __( 'The previously linked account has been removed or disconnected.', 'contactpanda' );
@@ -4999,7 +5001,7 @@ final class ContactPanda_Plugin {
 		}
 		echo '<div class="contactpanda-modal-message" role="status"></div><div class="contactpanda-modal-actions">';
 		echo '<button type="button" class="button button-primary contactpanda-save-user-account"><span class="dashicons dashicons-yes" aria-hidden="true"></span>' . esc_html__( 'Confirm', 'contactpanda' ) . '</button>';
-		echo '<button type="button" class="button contactpanda-close-user-account"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span>' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></div></div>';
+		echo '<button type="button" class="button contactpanda-close-user-account"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span>' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></div></dialog>';
 	}
 
 	private static function user_admin_ajax_nonce_action() {

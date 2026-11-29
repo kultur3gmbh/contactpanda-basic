@@ -634,3 +634,7 @@ body.contactpanda-modal-open{overflow:hidden}.contactpanda-mailing-modal{z-index
 	color: #5c5c5c;
 	cursor: default;
 }
+
+.contactpanda-user-account-modal{box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0}
+.contactpanda-user-account-modal::backdrop{background:transparent}
+.contactpanda-user-account-modal .contactpanda-modal-panel{box-sizing:border-box}

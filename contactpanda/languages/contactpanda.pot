@@ -11031,3 +11031,9 @@ msgstr ""
 
 msgid "This account must be linked to the person by an administrator."
 msgstr ""
+
+msgid "WordPress account dialogs are fully visible above the person details."
+msgstr ""
+
+msgid "View changelog"
+msgstr ""

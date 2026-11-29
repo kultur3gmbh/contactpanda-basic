@@ -10006,3 +10006,9 @@ msgstr "Passwort zurücksetzen"
 
 msgid "This account must be linked to the person by an administrator."
 msgstr "Ein Administrator muss dieses Konto mit der Person verknüpfen."
+
+msgid "WordPress account dialogs are fully visible above the person details."
+msgstr "Die WordPress-Kontodialoge sind vollständig über der Personenansicht sichtbar."
+
+msgid "View changelog"
+msgstr "Zum Changelog"

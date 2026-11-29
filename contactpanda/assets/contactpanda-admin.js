@@ -151,7 +151,7 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		if (button.classList.contains('contactpanda-preview-event')) return previewRecord(button, 'contactpanda_preview_event', 'event_id', button.dataset.event, tr('event', 'Event'));
 		if (button.classList.contains('contactpanda-close-preview')) return closePreviewFrame();
 		if (button.classList.contains('contactpanda-open-user-account')) return openUserAccount(button);
-		if (button.classList.contains('contactpanda-close-user-account')) return toggleLocalModal(button.closest('.contactpanda-user-account-modal'), false);
+		if (button.classList.contains('contactpanda-close-user-account')) return closeUserAccount(button.closest('.contactpanda-user-account-modal'));
 		if (button.classList.contains('contactpanda-save-user-account')) return saveUserAccount(button);
 		if (button.classList.contains('contactpanda-tag-suggestion')) return manageTag(button, 'add');
 		if (button.classList.contains('contactpanda-tags-summary')) return openTags(button.closest('.contactpanda-tags-card'));
@@ -1553,7 +1553,32 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		panel.querySelector('[data-cp-account-existing]').checked = false;
 		panel.querySelector('[data-cp-account-password]').value = '';
 		panel.dispatchEvent(new Event('contactpanda-account-fields-reset'));
-		return toggleLocalModal(modal, true);
+		if (typeof modal.showModal === 'function') {
+			modal.hidden = false;
+			modal.addEventListener('close', function () {
+				toggleLocalModal(modal, false);
+				button.focus();
+			}, {once: true});
+			modal.showModal();
+			document.body.classList.add('contactpanda-modal-open');
+		} else {
+			modal.accountDialogOpener = button;
+			modal.accountDialogHome = modal.parentElement;
+			document.body.append(modal);
+			toggleLocalModal(modal, true);
+		}
+	}
+
+	function closeUserAccount(modal) {
+		if (modal.open) {
+			modal.close();
+			return;
+		}
+		toggleLocalModal(modal, false);
+		if (modal.accountDialogHome) {
+			modal.accountDialogHome.append(modal);
+			modal.accountDialogOpener.focus();
+		}
 	}
 
 	function saveUserAccount(button) {
