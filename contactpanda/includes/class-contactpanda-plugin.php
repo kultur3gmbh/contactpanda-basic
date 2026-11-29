@@ -37,7 +37,6 @@ final class ContactPanda_Plugin {
 		add_action( 'wp_ajax_contactpanda_preview_order', array( __CLASS__, 'preview_order' ) );
 		add_action( 'wp_ajax_contactpanda_create_user_account', array( __CLASS__, 'create_user_account' ) );
 		add_action( 'wp_ajax_contactpanda_account_availability', array( 'ContactPanda_WordPress_Accounts', 'availability_ajax' ) );
-		ContactPanda_Checkout_Account::boot();
 		add_action( 'wp_ajax_contactpanda_update_customer_address', array( __CLASS__, 'update_customer_address' ) );
 		add_action( 'wp_ajax_contactpanda_validate_vat', array( __CLASS__, 'validate_vat' ) );
 		add_action( 'admin_post_contactpanda_tag_action', array( __CLASS__, 'handle_tag_action' ) );

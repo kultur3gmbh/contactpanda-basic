@@ -5,6 +5,16 @@ if ( ! $root || ! is_file( $root . '/.panda-test-fixture' ) ) {
 	fwrite( STDERR, "A disposable Panda WordPress fixture is required.\n" );
 	exit( 1 );
 }
+if ( in_array( '--guest-hooks', $argv, true ) ) {
+	require $root . '/wp-load.php';
+	if ( is_admin() || is_user_logged_in() ||
+		! has_action( 'wp_loaded', array( 'ContactPanda_Checkout_Account', 'register_block_field' ) ) ||
+		! has_filter( 'woocommerce_checkout_fields', array( 'ContactPanda_Checkout_Account', 'classic_fields' ) ) ) {
+		throw new RuntimeException( 'Guest checkout hooks were not registered.' );
+	}
+	echo "PASS Guest frontend registers both checkout flows\n";
+	exit;
+}
 define( 'WP_ADMIN', true );
 require $root . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';

@@ -163,7 +163,10 @@ function contactpanda_boot_context() {
 	ContactPanda_Spam_Protection::boot();
 	// Account routes and their authenticated save callbacks are needed on front-end
 	// and AJAX requests, not only when the administration settings are open.
-	if ( class_exists( 'WooCommerce' ) ) ContactPanda_My_Account::boot();
+	if ( class_exists( 'WooCommerce' ) ) {
+		ContactPanda_My_Account::boot();
+		ContactPanda_Checkout_Account::boot();
+	}
 	if ( ContactPanda_Runtime::is_backoffice() ) {
 		ContactPanda_Plugin::boot();
 		ContactPanda_Person_Profile::boot();
