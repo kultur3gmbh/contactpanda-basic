@@ -10956,3 +10956,78 @@ msgstr ""
 
 msgid "View email"
 msgstr ""
+
+msgid "Access to company licenses follows the current primary contact. Orders and invoices keep their original customer account."
+msgstr ""
+
+msgid "Change account email"
+msgstr ""
+
+msgid "Confirm this account change before saving."
+msgstr ""
+
+msgid "Current account: %s"
+msgstr ""
+
+msgid "Disconnect WordPress account"
+msgstr ""
+
+msgid "Email address is available."
+msgstr ""
+
+msgid "Link a replacement account"
+msgstr ""
+
+msgid "Set password (optional)"
+msgstr ""
+
+msgid "Set your WordPress account password using this link:\n%s"
+msgstr ""
+
+msgid "Set your account password"
+msgstr ""
+
+msgid "The WordPress account assignment was saved."
+msgstr ""
+
+msgid "The WordPress account was disconnected from this person."
+msgstr ""
+
+msgid "The account assignment could not be saved."
+msgstr ""
+
+msgid "The account or contact has changed. Reload the person and try again."
+msgstr ""
+
+msgid "The account was saved. The password setup email could not be sent."
+msgstr ""
+
+msgid "The person and WordPress account are retained. Access to company licenses through this person may end."
+msgstr ""
+
+msgid "The previously linked account has been removed or disconnected."
+msgstr ""
+
+msgid "This account or email address belongs to another ContactPanda person."
+msgstr ""
+
+msgid "Transfer the listed customer access to the replacement account"
+msgstr ""
+
+msgid "Use the account replacement option for this person."
+msgstr ""
+
+msgid "Use the existing account if the email address already belongs to it"
+msgstr ""
+
+msgid "Username is available."
+msgstr ""
+
+msgid "Verify the customer’s identity and the new email address before confirming."
+msgstr ""
+
+msgid "Reset password"
+msgstr ""
+
+msgid "This account must be linked to the person by an administrator."
+msgstr ""

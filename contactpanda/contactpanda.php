@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ContactPanda Basic
  * Description: Free contact and company management for WordPress with newsletters, WooCommerce, and a migration assistant for existing CRM data.
- * Version: 0.9.126
+ * Version: 0.9.127
  * Author: Kultur3 GmbH
  * License: GPLv3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CONTACTPANDA_VERSION', '0.9.126' );
+define( 'CONTACTPANDA_VERSION', '0.9.127' );
 // Keep browser caches independent from the public plugin version so that
 // corrected admin interactions are loaded even for same-version test builds.
 define( 'CONTACTPANDA_ASSET_VERSION', CONTACTPANDA_VERSION . '-20261128-1' );
@@ -131,6 +131,8 @@ function contactpanda_autoload( $class ) {
 		'ContactPanda_Trash' => 'class-contactpanda-trash.php', 'ContactPanda_Data_Tools' => 'class-contactpanda-data-tools.php',
 		'ContactPanda_Custom_Fields' => 'class-contactpanda-custom-fields.php', 'ContactPanda_Events' => 'class-contactpanda-events.php',
 		'ContactPanda_Registration' => 'class-contactpanda-registration.php', 'ContactPanda_Identity' => 'class-contactpanda-identity.php',
+		'ContactPanda_Checkout_Account' => 'class-contactpanda-checkout-account.php',
+		'ContactPanda_WordPress_Accounts' => 'class-contactpanda-wordpress-accounts.php',
 		'ContactPanda_Selections' => 'class-contactpanda-selections.php',
 		'ContactPanda_Spam_Protection' => 'class-contactpanda-spam-protection.php',
 		'ContactPanda_Customer_Portal' => 'class-contactpanda-customer-portal.php', 'ContactPanda_Basic_Newsletters' => 'class-contactpanda-newsletters.php',

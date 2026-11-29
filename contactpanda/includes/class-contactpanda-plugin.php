@@ -36,6 +36,8 @@ final class ContactPanda_Plugin {
 		add_action( 'wp_ajax_contactpanda_preview_broadcast', array( __CLASS__, 'preview_broadcast' ) );
 		add_action( 'wp_ajax_contactpanda_preview_order', array( __CLASS__, 'preview_order' ) );
 		add_action( 'wp_ajax_contactpanda_create_user_account', array( __CLASS__, 'create_user_account' ) );
+		add_action( 'wp_ajax_contactpanda_account_availability', array( 'ContactPanda_WordPress_Accounts', 'availability_ajax' ) );
+		ContactPanda_Checkout_Account::boot();
 		add_action( 'wp_ajax_contactpanda_update_customer_address', array( __CLASS__, 'update_customer_address' ) );
 		add_action( 'wp_ajax_contactpanda_validate_vat', array( __CLASS__, 'validate_vat' ) );
 		add_action( 'admin_post_contactpanda_tag_action', array( __CLASS__, 'handle_tag_action' ) );
@@ -1730,82 +1732,59 @@ final class ContactPanda_Plugin {
 	}
 
 	public static function create_user_account() {
-		if ( class_exists( 'ContactPanda_Store' ) && 'groundhogg' === ContactPanda_Store::source() ) wp_send_json_error( array( 'message' => __( 'Groundhogg data is read-only. Migrate to ContactPanda before editing.', 'contactpanda' ) ), 403 );
 		check_ajax_referer( self::user_admin_ajax_nonce_action(), 'nonce' );
-		$contact_id = isset( $_POST['contact_id'] ) ? absint( $_POST['contact_id'] ) : 0;
-		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'create';
-		$contact = self::contact( $contact_id );
-		if ( ! $contact ) {
-			wp_send_json_error( array( 'message' => __( 'The person was not found.', 'contactpanda' ) ), 404 );
+		if ( ! ContactPanda_WordPress_Accounts::can_manage() ) wp_send_json_error( array( 'message' => ContactPanda_WordPress_Accounts::forbidden()->get_error_message() ), 403 );
+		if ( ! ContactPanda_Store::standalone() ) {
+			wp_send_json_error( array( 'message' => __( 'Groundhogg data is read-only. Migrate to ContactPanda before editing.', 'contactpanda' ) ), 403 );
 		}
-		if ( ! ContactPanda_Store::standalone() && ! class_exists( '\\Groundhogg\\Contact' ) ) {
-			wp_send_json_error( array( 'message' => __( 'The source system is unavailable. No user account was created.', 'contactpanda' ) ), 503 );
+		$contact_id = absint( $_POST['contact_id'] ?? 0 );
+		$contact = ContactPanda_Store::contact( $contact_id );
+		if ( ! $contact ) wp_send_json_error( array( 'message' => __( 'The person was not found.', 'contactpanda' ) ), 404 );
+		$mode = sanitize_key( wp_unslash( $_POST['mode'] ?? 'create' ) );
+		if ( ! in_array( $mode, array( 'create', 'link', 'email', 'replace', 'detach' ), true ) ) wp_send_json_error( null, 400 );
+		$revision = sanitize_text_field( wp_unslash( $_POST['revision'] ?? '' ) );
+		$accounts = 'ContactPanda_WordPress_Accounts';
+		if ( ! hash_equals( $accounts::revision( $contact ), $revision ) ) {
+			wp_send_json_error( array( 'message' => __( 'The account or contact has changed. Reload the person and try again.', 'contactpanda' ) ), 409 );
 		}
-		$created_user = false;
-		$send_invite = false;
-		$email = sanitize_email( self::value( $contact, array( 'email', 'get_email' ) ) );
-		if ( ! is_email( $email ) ) {
-			wp_send_json_error( array( 'message' => __( 'No valid email address is stored for this person.', 'contactpanda' ) ), 400 );
+		if ( in_array( $mode, array( 'email', 'replace', 'detach' ), true ) && '1' !== ( $_POST['confirmed'] ?? '' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Confirm this account change before saving.', 'contactpanda' ) ), 400 );
 		}
-		$existing = get_user_by( 'email', $email );
-		if ( 'link' === $mode ) {
-			if ( ! $existing || ! current_user_can( 'edit_user', $existing->ID ) ) {
-				wp_send_json_error( array( 'message' => __( 'The existing user account cannot be linked.', 'contactpanda' ) ), 403 );
-			}
-			$user_id = (int) $existing->ID;
+		$email = in_array( $mode, array( 'replace', 'email' ), true ) ? trim( wp_unslash( $_POST['email'] ?? '' ) ) : ( $contact['email'] ?? '' );
+		$target = $accounts::email_owner( $email );
+		$created = false;
+		if ( 'detach' === $mode || 'email' === $mode ) {
+			$user_id = 'email' === $mode ? absint( $contact['user_id'] ) : 0;
+			$operation = $mode;
 		} else {
-			if ( $existing ) {
-				wp_send_json_error( array( 'message' => __( 'A user account already exists for this email address. Please reload the page and use “Link”.', 'contactpanda' ) ), 409 );
+			if ( in_array( $mode, array( 'create', 'link' ), true ) && ( ! empty( $contact['user_id'] ) || $accounts::detached( $contact ) ) ) {
+				wp_send_json_error( array( 'message' => __( 'Use the account replacement option for this person.', 'contactpanda' ) ), 409 );
 			}
-			$username = isset( $_POST['username'] ) ? sanitize_user( wp_unslash( $_POST['username'] ), true ) : '';
-			if ( ! $username || username_exists( $username ) ) {
-				wp_send_json_error( array( 'message' => __( 'Please enter an available, valid username.', 'contactpanda' ) ), 400 );
+			if ( 'link' === $mode || ( 'replace' === $mode && '1' === ( $_POST['use_existing'] ?? '' ) ) ) {
+				if ( ! $target ) wp_send_json_error( array( 'message' => __( 'The WordPress account could not be found.', 'contactpanda' ) ), 404 );
+				$user_id = (int) $target->ID;
+			} else {
+				$user_id = $accounts::create_user( $email, trim( wp_unslash( $_POST['username'] ?? '' ) ), wp_unslash( $_POST['password'] ?? '' ), $contact, self::default_user_role() );
+				if ( is_wp_error( $user_id ) ) wp_send_json_error( array( 'message' => $user_id->get_error_message() ), 400 );
+				$created = true;
 			}
-			$default_role = self::default_user_role();
-			$user_id = wp_insert_user(
-				array(
-					'user_login'   => $username,
-					'user_email'   => $email,
-					'user_pass'    => wp_generate_password( 32, true, true ),
-					'first_name'   => self::value( $contact, array( 'first_name', 'get_first_name' ) ),
-					'last_name'    => self::value( $contact, array( 'last_name', 'get_last_name' ) ),
-					'display_name' => trim( self::value( $contact, array( 'first_name', 'get_first_name' ) ) . ' ' . self::value( $contact, array( 'last_name', 'get_last_name' ) ) ),
-					'role'         => $default_role,
-				)
-			);
-			if ( is_wp_error( $user_id ) ) {
-				wp_send_json_error( array( 'message' => $user_id->get_error_message() ), 400 );
-			}
-			$created_user = true;
-			$send_invite = isset( $_POST['send_invite'] ) && '1' === sanitize_key( wp_unslash( $_POST['send_invite'] ) );
+			$operation = 'replace';
 		}
-
-		if ( ContactPanda_Store::standalone() ) {
-			if ( ! ContactPanda_Store::link_user( $contact_id, $user_id ) ) {
-				if ( $created_user ) { require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( $user_id ); }
-				wp_send_json_error( array( 'message' => __( 'The user account could not be linked safely to ContactPanda; the newly created account was rolled back.', 'contactpanda' ) ), 500 );
+		$updated = $accounts::change( $contact_id, $revision, $operation, $user_id, $email, '1' === ( $_POST['transfer'] ?? '' ) );
+		if ( is_wp_error( $updated ) ) {
+			if ( $created ) {
+				require_once ABSPATH . 'wp-admin/includes/user.php';
+				wp_delete_user( $user_id );
 			}
-		} elseif ( class_exists( '\\Groundhogg\\Contact' ) ) {
-			try {
-				$groundhogg_contact = new \Groundhogg\Contact( $contact_id );
-				$groundhogg_contact->update( array( 'user_id' => $user_id ) );
-				if ( (int) $groundhogg_contact->get_user_id() !== (int) $user_id ) {
-					throw new RuntimeException( __( 'Linking failed.', 'contactpanda' ) );
-				}
-			} catch ( Throwable $e ) {
-				if ( $created_user ) {
-					require_once ABSPATH . 'wp-admin/includes/user.php';
-					wp_delete_user( $user_id );
-				}
-				wp_send_json_error( array( 'message' => __( 'The user account could not be linked to the source record. The new account was rolled back.', 'contactpanda' ) ), 500 );
-			}
+			wp_send_json_error( array( 'message' => $updated->get_error_message() ), 409 );
 		}
-		if ( $created_user && $send_invite ) {
-			wp_new_user_notification( $user_id, null, 'user' );
+		$message = 'detach' === $mode ? __( 'The WordPress account was disconnected from this person.', 'contactpanda' ) : __( 'The WordPress account assignment was saved.', 'contactpanda' );
+		self::log_contact_activity( $contact_id, 'user_account', __( 'WordPress user account', 'contactpanda' ), $message );
+		if ( $user_id && 'link' !== $mode && '1' === ( $_POST['send_invite'] ?? '' ) ) {
+			$delivery = $accounts::send_setup( $user_id );
+			if ( is_wp_error( $delivery ) ) wp_send_json_success( array( 'message' => $delivery->get_error_message(), 'mail_failed' => true ) );
 		}
-		/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
-		self::log_contact_activity( $contact_id, 'user_account', __( 'WordPress user account', 'contactpanda' ), sprintf( __( '%1$s Edited by: %2$s.', 'contactpanda' ), 'link' === $mode ? __( 'Existing WordPress user account linked.', 'contactpanda' ) : __( 'WordPress user account created and linked.', 'contactpanda' ), wp_get_current_user()->display_name ) );
-		wp_send_json_success( array( 'message' => 'link' === $mode ? __( 'The user account was linked.', 'contactpanda' ) : __( 'The user account was created and linked.', 'contactpanda' ) ) );
+		wp_send_json_success( array( 'message' => $message ) );
 	}
 
 	public static function update_customer_address() {
@@ -3866,6 +3845,7 @@ final class ContactPanda_Plugin {
 	}
 
 	private static function contact_user( $contact ) {
+		if ( is_array( $contact ) && ContactPanda_WordPress_Accounts::detached( $contact ) ) return false;
 		$user_id = absint( self::value( $contact, array( 'user_id' ) ) );
 		if ( $user_id ) {
 			$user = get_user_by( 'id', $user_id );
@@ -4952,21 +4932,29 @@ final class ContactPanda_Plugin {
 	private static function render_user_account_controls( $contact_id, $contact, $user, $readonly ) {
 		$linked_id = absint( self::value( $contact, array( 'user_id', 'get_user_id' ) ) );
 		$roles = self::editable_roles();
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-		echo '<div class="contactpanda-user-account">' . '<span>' . esc_html__( 'WordPress user account', 'contactpanda' ) . '</span>';
+		$accounts = 'ContactPanda_WordPress_Accounts';
+		$can_manage = ! $readonly && ContactPanda_Store::standalone() && $accounts::can_manage();
+		$contact = $can_manage ? ContactPanda_Store::contact( $contact_id ) : $contact;
+		$actions = array();
+		if ( $can_manage && $contact ) {
+			if ( $linked_id || $accounts::detached( $contact ) ) {
+				$actions['replace'] = array( 'admin-links', __( 'Link a replacement account', 'contactpanda' ) );
+				if ( $linked_id ) $actions['detach'] = array( 'editor-unlink', __( 'Disconnect WordPress account', 'contactpanda' ) );
+				if ( $linked_id && get_user_by( 'id', $linked_id ) ) $actions['email'] = array( 'email', __( 'Change account email', 'contactpanda' ) );
+			} elseif ( $user ) {
+				$actions['link'] = array( 'admin-links', __( 'Link existing account', 'contactpanda' ) );
+			} else {
+				$actions['create'] = array( 'plus-alt2', __( 'Create user account', 'contactpanda' ) );
+			}
+		}
+		echo '<div class="contactpanda-user-account"><span>' . esc_html__( 'WordPress user account', 'contactpanda' ) . '</span>';
 		if ( $user ) {
 			echo '<strong>' . esc_html__( 'Account available', 'contactpanda' ) . '</strong><small>' . esc_html( $user->user_login ) . '</small>';
-			if ( ! $readonly && ! $linked_id ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-				echo '<button type="button" class="button button-small contactpanda-open-user-account" data-mode="link">' . esc_html__( 'Link existing account', 'contactpanda' ) . '</button>';
-			}
 		} else {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 			echo '<strong>' . esc_html__( 'No user account', 'contactpanda' ) . '</strong>';
-			if ( ! $readonly ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-				echo '<button type="button" class="button button-small contactpanda-open-user-account" data-mode="create">' . esc_html__( 'Create user account', 'contactpanda' ) . '</button>';
-			}
+		}
+		foreach ( $actions as $mode => list( $icon, $label ) ) {
+			echo '<button type="button" class="button panda-button-medium contactpanda-open-user-account" data-mode="' . esc_attr( $mode ) . '"><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span>' . esc_html( $label ) . '</button>';
 		}
 		echo '</div>';
 		if ( $user ) {
@@ -4981,24 +4969,38 @@ final class ContactPanda_Plugin {
 				ContactPanda_Registration::render_plus_promotion( 'roles' );
 			}
 		}
-		if ( ! $readonly && ( ! $user || ! $linked_id ) ) {
-			$base = sanitize_user( strtolower( trim( self::value( $contact, array( 'first_name' ) ) . '.' . self::value( $contact, array( 'last_name' ) ) ) ), true );
-			$base = $base ?: sanitize_user( strtok( self::value( $contact, array( 'email' ) ), '@' ), true );
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-			echo '<div class="contactpanda-consent-modal contactpanda-user-account-modal" hidden><div class="contactpanda-modal-panel" data-contact="' . esc_attr( $contact_id ) . '" data-mode="' . ( $user ? 'link' : 'create' ) . '"><h2>' . ( $user ? __( 'Link user account', 'contactpanda' ) : __( 'Create user account', 'contactpanda' ) ) . '</h2>';
-			if ( $user ) {
-				$source_label = ContactPanda_Store::standalone() ? __( 'ContactPanda person', 'contactpanda' ) : __( 'Contact from source system', 'contactpanda' );
-				/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
-				echo '<p>' . sprintf( wp_kses( __( 'The existing account <strong>%1$s</strong> with the same email address will be linked to this %2$s.', 'contactpanda' ), array( 'strong' => array() ) ), esc_html( $user->user_login ), esc_html( $source_label ) ) . '</p>';
-			} else {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-				echo __( '<p>An account with a secure random password will be created. This does not grant marketing consent.</p><label>Username<input type="text" class="contactpanda-account-username" value="', 'contactpanda' ) . esc_attr( $base ) . '"></label>';
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-				echo '<label class="contactpanda-confirm">' . '<input type="checkbox" class="contactpanda-account-invite" checked>' . ' ' . '<span>' . esc_html__( 'Send an invitation to set the password.', 'contactpanda' ) . '</span>' . '</label>';
-			}
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-			echo '<div class="contactpanda-modal-message"></div><div class="contactpanda-modal-actions"><button type="button" class="button button-primary contactpanda-save-user-account">' . ( $user ? __( 'Link', 'contactpanda' ) : __( 'Create account', 'contactpanda' ) ) . __( '</button><button type="button" class="button contactpanda-close-user-account">Cancel</button></div></div></div>', 'contactpanda' );
+		if ( ! $actions ) return;
+
+		$accounts::enqueue_fields();
+		$source = $accounts::source( $contact );
+		$source_user = $linked_id ? get_user_by( 'id', $linked_id ) : false;
+		$counts = apply_filters( 'contactpanda_wordpress_account_access_counts', array(), $contact_id, $source );
+		$default_username = sanitize_user( strtolower( trim( $contact['first_name'] . '.' . $contact['last_name'], '.' ) ), true );
+		echo '<div class="contactpanda-consent-modal contactpanda-user-account-modal" hidden><div class="contactpanda-modal-panel" data-contact="' . esc_attr( $contact_id ) . '" data-revision="' . esc_attr( $accounts::revision( $contact ) ) . '" data-cp-account-fields data-original-email="' . esc_attr( $contact['email'] ?? '' ) . '" data-user-email="' . esc_attr( $source_user ? $source_user->user_email : '' ) . '">';
+		echo '<h2 data-cp-account-title></h2>';
+		if ( $source_user || ! empty( $source['id'] ) ) {
+			/* translators: %s: username of the account currently linked to the person. */
+			$current = $source_user ? sprintf( __( 'Current account: %s', 'contactpanda' ), $source_user->user_login ) : __( 'The previously linked account has been removed or disconnected.', 'contactpanda' );
+			echo '<p data-cp-account-modes="replace detach email">' . esc_html( $current ) . '</p>';
 		}
+		echo '<p data-cp-account-modes="detach">' . esc_html__( 'The person and WordPress account are retained. Access to company licenses through this person may end.', 'contactpanda' ) . '</p>';
+		echo '<p data-cp-account-modes="replace email">' . esc_html__( 'Verify the customer’s identity and the new email address before confirming.', 'contactpanda' ) . '</p>';
+		echo '<p data-cp-account-modes="replace">' . esc_html__( 'Access to company licenses follows the current primary contact. Orders and invoices keep their original customer account.', 'contactpanda' ) . '</p>';
+		echo '<p data-cp-account-modes="link">' . esc_html( $user ? $user->user_login : '' ) . '</p>';
+		echo '<label data-cp-account-modes="email replace create">' . esc_html__( 'Email address', 'contactpanda' ) . '<input type="email" data-cp-account-email autocomplete="off" value="' . esc_attr( $contact['email'] ?? '' ) . '"></label>';
+		echo '<div data-cp-account-modes="create replace">';
+		$accounts::creation_fields( $default_username, true );
+		echo '</div><label data-cp-account-modes="email"><input type="checkbox" data-cp-account-email-invite checked> ' . esc_html__( 'Send an invitation to set the password.', 'contactpanda' ) . '</label>';
+		if ( $source ) {
+			echo '<div data-cp-account-modes="replace">';
+			foreach ( $counts as $label => $count ) {
+				echo '<p>' . esc_html( $label ) . ' (' . esc_html( number_format_i18n( $count ) ) . ')</p>';
+			}
+			echo '<label><input type="checkbox" data-cp-account-transfer checked> ' . esc_html__( 'Transfer the listed customer access to the replacement account', 'contactpanda' ) . '</label></div>';
+		}
+		echo '<div class="contactpanda-modal-message" role="status"></div><div class="contactpanda-modal-actions">';
+		echo '<button type="button" class="button button-primary contactpanda-save-user-account"><span class="dashicons dashicons-yes" aria-hidden="true"></span>' . esc_html__( 'Confirm', 'contactpanda' ) . '</button>';
+		echo '<button type="button" class="button contactpanda-close-user-account"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span>' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></div></div>';
 	}
 
 	private static function user_admin_ajax_nonce_action() {

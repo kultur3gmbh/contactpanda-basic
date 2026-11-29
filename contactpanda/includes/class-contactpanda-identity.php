@@ -98,6 +98,11 @@ final class ContactPanda_Identity {
 		}
 		$contact = ContactPanda_Store::contact_by_email( $user->user_email );
 		if ( $contact ) {
+			if ( ContactPanda_WordPress_Accounts::detached( $contact ) ) {
+				return $create
+					? new WP_Error( 'contactpanda_portal_contact_detached', __( 'This account must be linked to the person by an administrator.', 'contactpanda' ) )
+					: self::empty_identity( $user, 'standalone' );
+			}
 			if ( ! empty( $contact['user_id'] ) && absint( $contact['user_id'] ) !== absint( $user->ID ) ) {
 				return new WP_Error( 'contactpanda_portal_contact_linked', __( 'This email address is already linked to another WordPress account.', 'contactpanda' ) );
 			}

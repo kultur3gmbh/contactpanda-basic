@@ -150,7 +150,7 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		if (button.classList.contains('contactpanda-preview-order')) return previewRecord(button, 'contactpanda_preview_order', 'order_id', button.dataset.order, tr('order', 'Order'));
 		if (button.classList.contains('contactpanda-preview-event')) return previewRecord(button, 'contactpanda_preview_event', 'event_id', button.dataset.event, tr('event', 'Event'));
 		if (button.classList.contains('contactpanda-close-preview')) return closePreviewFrame();
-		if (button.classList.contains('contactpanda-open-user-account')) return toggleLocalModal(button.closest('.contactpanda-master-data').querySelector('.contactpanda-user-account-modal'), true);
+		if (button.classList.contains('contactpanda-open-user-account')) return openUserAccount(button);
 		if (button.classList.contains('contactpanda-close-user-account')) return toggleLocalModal(button.closest('.contactpanda-user-account-modal'), false);
 		if (button.classList.contains('contactpanda-save-user-account')) return saveUserAccount(button);
 		if (button.classList.contains('contactpanda-tag-suggestion')) return manageTag(button, 'add');
@@ -1539,20 +1539,49 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		if (suggestions) suggestions.hidden = true;
 	}
 
+	function openUserAccount(button) {
+		var modal = button.closest('.contactpanda-master-data').querySelector('.contactpanda-user-account-modal');
+		var panel = modal.querySelector('.contactpanda-modal-panel');
+		panel.dataset.mode = button.dataset.mode;
+		panel.querySelector('[data-cp-account-title]').textContent = button.textContent.trim();
+		panel.querySelectorAll('[data-cp-account-modes]').forEach(function (section) {
+			section.hidden = !section.dataset.cpAccountModes.split(' ').includes(panel.dataset.mode);
+		});
+		panel.querySelector('[data-cp-account-email]').value = panel.dataset.mode === 'email' ? panel.dataset.userEmail : panel.dataset.originalEmail;
+		panel.querySelector('[data-cp-account-email]').readOnly = panel.dataset.mode === 'create';
+		panel.querySelector('[data-cp-account-existing]').parentElement.hidden = panel.dataset.mode !== 'replace';
+		panel.querySelector('[data-cp-account-existing]').checked = false;
+		panel.querySelector('[data-cp-account-password]').value = '';
+		panel.dispatchEvent(new Event('contactpanda-account-fields-reset'));
+		return toggleLocalModal(modal, true);
+	}
+
 	function saveUserAccount(button) {
 		var modal = button.closest('.contactpanda-user-account-modal');
 		var panel = modal.querySelector('.contactpanda-modal-panel');
-		var mode = panel.dataset.mode || 'create';
-		var question = mode === 'link' ? tr('confirmLinkAccount', 'Link the existing account to this person?') : tr('confirmCreateAccount', 'Create the new user account now?');
+		var mode = panel.dataset.mode;
+		var question = panel.querySelector('[data-cp-account-title]').textContent + '?';
 		if (!window.confirm(question)) return;
 		var data = new URLSearchParams();
 		data.set('action', 'contactpanda_create_user_account');
 		data.set('nonce', CONTACTPANDA_CONFIG.nonce);
 		data.set('contact_id', panel.dataset.contact);
+		data.set('revision', panel.dataset.revision);
+		data.set('confirmed', '1');
 		data.set('mode', mode);
-		if (mode === 'create') {
-			data.set('username', modal.querySelector('.contactpanda-account-username').value);
-			data.set('send_invite', modal.querySelector('.contactpanda-account-invite').checked ? '1' : '0');
+		if (mode === 'email' || mode === 'replace') {
+			data.set('email', panel.querySelector('[data-cp-account-email]').value);
+		}
+		if (mode === 'create' || mode === 'replace') {
+			data.set('username', panel.querySelector('[data-cp-account-username]').value);
+			data.set('password', panel.querySelector('[data-cp-account-password]').value);
+			data.set('use_existing', mode === 'replace' && panel.querySelector('[data-cp-account-existing]').checked ? '1' : '0');
+			data.set('send_invite', panel.querySelector('[data-cp-account-invite]').checked ? '1' : '0');
+			var transfer = panel.querySelector('[data-cp-account-transfer]');
+			data.set('transfer', transfer && transfer.checked ? '1' : '0');
+		}
+		if (mode === 'email') {
+			data.set('send_invite', panel.querySelector('[data-cp-account-email-invite]').checked ? '1' : '0');
 		}
 		saveAccountRequest(button, modal, data);
 	}
@@ -1568,7 +1597,11 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 				if (!result.success) throw new Error(result.data && result.data.message ? result.data.message : tr('saveFailed', 'Saving failed.'));
 				message.textContent = result.data.message;
 				message.classList.add('is-success');
-				window.setTimeout(function () { window.location.reload(); }, 700);
+				if (result.data.mail_failed) {
+					modal.querySelector('.contactpanda-close-user-account').addEventListener('click', function () { window.location.reload(); }, {once: true});
+				} else {
+					window.setTimeout(function () { window.location.reload(); }, 700);
+				}
 			})
 			.catch(function (error) {
 				button.disabled = false;

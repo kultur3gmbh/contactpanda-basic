@@ -1214,7 +1214,7 @@ final class ContactPanda_Store {
 			return false;
 		}
 		$contact = self::contact( $contact_id );
-		if ( ! $contact ) return false;
+		if ( ! $contact || ContactPanda_WordPress_Accounts::detached( $contact ) ) return false;
 		if ( class_exists( 'ContactPanda_Identity_Store' ) ) {
 			$linked = ContactPanda_Identity_Store::add_identity( $contact_id, 'wordpress', 'user', $user_id, array( 'is_primary' => empty( $contact['user_id'] ), 'source' => 'wordpress' ) );
 			if ( is_wp_error( $linked ) || ! $linked ) return false;
@@ -1224,7 +1224,10 @@ final class ContactPanda_Store {
 	}
 
 	public static function sync_registration( $user_id, $data ) {
-		$contact = self::contact_by_email( $data['email'] );
+		$contact = self::contact_by_email( $data['email'], true );
+		if ( $contact && ( ! empty( $contact['deleted_at'] ) || ContactPanda_WordPress_Accounts::detached( $contact ) || ( ! empty( $contact['user_id'] ) && (int) $contact['user_id'] !== (int) $user_id ) ) ) {
+			return new WP_Error( 'contactpanda_account_contact_conflict', __( 'This account or email address belongs to another ContactPanda person.', 'contactpanda' ) );
+		}
 		$contact_id = $contact ? (int) $contact['id'] : self::create_contact( array_merge( $data, array( 'user_id' => $user_id, 'source' => 'registration', 'optin_status' => 'unconfirmed' ) ) );
 		if ( is_wp_error( $contact_id ) ) return $contact_id;
 		self::update_contact(

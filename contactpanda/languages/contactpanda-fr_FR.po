@@ -496,3 +496,84 @@ msgstr "La corbeille est réservée aux enregistrements ContactPanda autonomes."
 
 msgid "View email"
 msgstr "Afficher l’e-mail"
+
+msgid "Access to company licenses follows the current primary contact. Orders and invoices keep their original customer account."
+msgstr "L’accès aux licences de l’entreprise suit le contact principal actuel. Les commandes et les factures restent rattachées au compte client d’origine."
+
+msgid "Change account email"
+msgstr "Modifier l’adresse e-mail du compte"
+
+msgid "Confirm this account change before saving."
+msgstr "Confirmez cette modification du compte avant d’enregistrer."
+
+msgid "Current account: %s"
+msgstr "Compte actuel : %s"
+
+msgid "Disconnect WordPress account"
+msgstr "Dissocier le compte WordPress"
+
+msgid "Email address is available."
+msgstr "Cette adresse e-mail est disponible."
+
+msgid "Link a replacement account"
+msgstr "Associer un compte de remplacement"
+
+msgid "Link existing account"
+msgstr "Associer le compte existant"
+
+msgid "Set password (optional)"
+msgstr "Définir un mot de passe (facultatif)"
+
+msgid "Set your WordPress account password using this link:\n%s"
+msgstr "Utilisez ce lien pour définir le mot de passe de votre compte WordPress :\n%s"
+
+msgid "Set your account password"
+msgstr "Définissez le mot de passe de votre compte"
+
+msgid "The WordPress account assignment was saved."
+msgstr "L’association du compte WordPress a été enregistrée."
+
+msgid "The WordPress account could not be found."
+msgstr "Le compte WordPress est introuvable."
+
+msgid "The WordPress account was disconnected from this person."
+msgstr "Le compte WordPress a été dissocié de ce contact."
+
+msgid "The account assignment could not be saved."
+msgstr "Impossible d’enregistrer l’association du compte."
+
+msgid "The account or contact has changed. Reload the person and try again."
+msgstr "Le compte ou le contact a changé. Rechargez la fiche et réessayez."
+
+msgid "The account was saved. The password setup email could not be sent."
+msgstr "Le compte a été enregistré. L’e-mail de création du mot de passe n’a pas pu être envoyé."
+
+msgid "The person and WordPress account are retained. Access to company licenses through this person may end."
+msgstr "La fiche et le compte WordPress sont conservés. L’accès aux licences d’entreprise via ce contact peut prendre fin."
+
+msgid "The previously linked account has been removed or disconnected."
+msgstr "Le compte anciennement associé a été supprimé ou dissocié."
+
+msgid "This account or email address belongs to another ContactPanda person."
+msgstr "Ce compte ou cette adresse e-mail est associé à un autre contact ContactPanda."
+
+msgid "Transfer the listed customer access to the replacement account"
+msgstr "Transférer les accès client indiqués au compte de remplacement"
+
+msgid "Use the account replacement option for this person."
+msgstr "Utilisez l’option de remplacement de compte pour cette personne."
+
+msgid "Use the existing account if the email address already belongs to it"
+msgstr "Utiliser le compte existant si l’adresse e-mail est déjà utilisée"
+
+msgid "Username is available."
+msgstr "Cet identifiant est disponible."
+
+msgid "Verify the customer’s identity and the new email address before confirming."
+msgstr "Vérifiez l’identité du client et la nouvelle adresse e-mail avant de confirmer."
+
+msgid "Reset password"
+msgstr "Réinitialiser le mot de passe"
+
+msgid "This account must be linked to the person by an administrator."
+msgstr "Un administrateur doit associer ce compte au contact."

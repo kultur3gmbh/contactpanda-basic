@@ -9931,3 +9931,78 @@ msgstr "Der Papierkorb steht für eigenständige ContactPanda-Datensätze zur Ve
 
 msgid "View email"
 msgstr "E-Mail ansehen"
+
+msgid "Access to company licenses follows the current primary contact. Orders and invoices keep their original customer account."
+msgstr "Der Zugriff auf Firmenlizenzen folgt der aktuellen Hauptkontaktperson. Bestellungen und Rechnungen behalten ihr bisheriges Kundenkonto."
+
+msgid "Change account email"
+msgstr "Konto-E-Mail ändern"
+
+msgid "Confirm this account change before saving."
+msgstr "Bitte bestätigen Sie diese Kontoänderung vor dem Speichern."
+
+msgid "Current account: %s"
+msgstr "Aktuelles Konto: %s"
+
+msgid "Disconnect WordPress account"
+msgstr "WordPress-Konto trennen"
+
+msgid "Email address is available."
+msgstr "Die E-Mail-Adresse ist verfügbar."
+
+msgid "Link a replacement account"
+msgstr "Ersatzkonto verknüpfen"
+
+msgid "Set password (optional)"
+msgstr "Passwort festlegen (optional)"
+
+msgid "Set your WordPress account password using this link:\n%s"
+msgstr "Über diesen Link können Sie das Passwort für Ihr WordPress-Konto festlegen:\n%s"
+
+msgid "Set your account password"
+msgstr "Passwort für Ihr Konto festlegen"
+
+msgid "The WordPress account assignment was saved."
+msgstr "Die WordPress-Kontozuordnung wurde gespeichert."
+
+msgid "The WordPress account was disconnected from this person."
+msgstr "Das WordPress-Konto wurde von dieser Person getrennt."
+
+msgid "The account assignment could not be saved."
+msgstr "Die Kontozuordnung konnte nicht gespeichert werden."
+
+msgid "The account or contact has changed. Reload the person and try again."
+msgstr "Das Konto oder der Kontakt wurde geändert. Laden Sie den Personendatensatz neu und versuchen Sie es erneut."
+
+msgid "The account was saved. The password setup email could not be sent."
+msgstr "Das Konto wurde gespeichert. Die E-Mail zum Passwortsetzen konnte nicht gesendet werden."
+
+msgid "The person and WordPress account are retained. Access to company licenses through this person may end."
+msgstr "Der Personendatensatz und das WordPress-Konto bleiben erhalten. Der Zugriff auf Firmenlizenzen über diese Person kann entfallen."
+
+msgid "The previously linked account has been removed or disconnected."
+msgstr "Das bisher verknüpfte Konto wurde gelöscht oder getrennt."
+
+msgid "This account or email address belongs to another ContactPanda person."
+msgstr "Dieses Konto oder diese E-Mail-Adresse gehört zu einer anderen ContactPanda-Person."
+
+msgid "Transfer the listed customer access to the replacement account"
+msgstr "Die aufgeführten Kundenzugänge auf das Ersatzkonto übertragen"
+
+msgid "Use the account replacement option for this person."
+msgstr "Verwenden Sie für diese Person die Funktion „Ersatzkonto verknüpfen“."
+
+msgid "Use the existing account if the email address already belongs to it"
+msgstr "Vorhandenes Konto verwenden, wenn die E-Mail-Adresse bereits vergeben ist"
+
+msgid "Username is available."
+msgstr "Der Benutzername ist verfügbar."
+
+msgid "Verify the customer’s identity and the new email address before confirming."
+msgstr "Prüfen Sie vor der Bestätigung die Identität des Kunden und die neue E-Mail-Adresse."
+
+msgid "Reset password"
+msgstr "Passwort zurücksetzen"
+
+msgid "This account must be linked to the person by an administrator."
+msgstr "Ein Administrator muss dieses Konto mit der Person verknüpfen."
