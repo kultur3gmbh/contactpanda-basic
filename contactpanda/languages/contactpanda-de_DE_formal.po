@@ -10012,3 +10012,21 @@ msgstr "Die WordPress-Kontodialoge sind vollständig über der Personenansicht s
 
 msgid "View changelog"
 msgstr "Zum Changelog"
+
+msgid "The custom field could not be saved."
+msgstr "Das individuelle Kontaktfeld konnte nicht gespeichert werden."
+
+msgid "A contact field with this name or key already exists."
+msgstr "Ein Kontaktfeld mit diesem Namen oder Schlüssel ist bereits vorhanden."
+
+msgid "Remove the assignment from these forms before deleting the field."
+msgstr "Vor dem Löschen die Zuordnung in diesen Formularen entfernen."
+
+msgid "Back to custom fields"
+msgstr "Zurück zu den individuellen Feldern"
+
+msgid "Remove the form assignments before changing the field type, options, or record type."
+msgstr "Vor Änderungen an Feldtyp, Optionen oder Datensatztyp die Formularzuordnungen entfernen."
+
+msgid "Contact fields have stable assignments, and linked forms are shown before a field is removed."
+msgstr "Kontaktfelder behalten ihre Zuordnungen. Vor dem Löschen werden verknüpfte Formulare angezeigt."

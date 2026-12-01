@@ -114,6 +114,74 @@ final class ContactPanda_Custom_Fields {
 		return self::PREFIX . sanitize_key( $key );
 	}
 
+	public static function form_field_types() {
+		return self::type_labels();
+	}
+
+	/** Explicit creation by the form editor. Imported fields use ensure_definition(). */
+	public static function create_form_field( $raw ) {
+		if ( ! current_user_can( 'manage_options' ) || ! ContactPanda_Store::standalone() ) {
+			return new WP_Error( 'forbidden', __( 'You do not have permission.', 'contactpanda' ) );
+		}
+		$label = sanitize_text_field( $raw['label'] ?? '' );
+		$type = sanitize_key( $raw['field_type'] ?? '' );
+		if ( '' === $label || strlen( $label ) > 320 || ! isset( self::type_labels()[ $type ] ) ) {
+			return new WP_Error( 'invalid_field', __( 'Enter a valid field name, internal key, and field type.', 'contactpanda' ) );
+		}
+		$slug = sanitize_title( $label );
+		$key = str_replace( '-', '_', $slug );
+		if ( ! preg_match( '/^[a-z0-9_]{1,80}$/D', $key ) ) {
+			$key = 'field_' . substr( hash( 'sha256', $slug ?: $label ), 0, 20 );
+		}
+		$options = 'select' === $type ? array_values( array_unique( array_filter(
+			array_map( 'sanitize_text_field', preg_split( '/\R/', sanitize_textarea_field( $raw['options'] ?? '' ) ) ),
+			static function ( $option ) { return '' !== $option; }
+		) ) ) : array();
+		if ( 'select' === $type && ! $options ) {
+			return new WP_Error( 'invalid_options', __( 'Add at least one option for a selection field.', 'contactpanda' ) );
+		}
+
+		global $wpdb;
+		$stored = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION ) );
+		if ( $wpdb->last_error ) return new WP_Error( 'save_failed', __( 'The custom field could not be saved.', 'contactpanda' ) );
+		$definitions = (array) maybe_unserialize( $stored );
+		foreach ( $definitions as $existing ) {
+			if ( self::valid_definition( $existing ) && 'contacts' === $existing['entity'] &&
+				( $key === $existing['key'] || ( '' !== $slug && $slug === sanitize_title( $existing['label'] ) ) ) ) {
+				return new WP_Error( 'duplicate_field', __( 'A contact field with this name or key already exists.', 'contactpanda' ), $existing );
+			}
+		}
+
+		$definition = array(
+			'id'       => wp_generate_uuid4(),
+			'key'      => $key,
+			'label'    => $label,
+			'group'    => 'General',
+			'entity'   => 'contacts',
+			'type'     => $type,
+			'required' => 0,
+			'sort'     => 10 + count( $definitions ),
+			'options'  => $options,
+			'origin'   => 'form_editor',
+		);
+		$definitions[] = $definition;
+		$value = maybe_serialize( $definitions );
+		// An older snapshot must not overwrite a concurrent field creation or settings edit.
+		$saved = null === $stored
+			? $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::OPTION, $value ) )
+			: $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND HEX(option_value) = HEX(%s)", $value, self::OPTION, $stored ) );
+		if ( 1 !== $saved ) return new WP_Error( 'save_failed', __( 'The custom field could not be saved.', 'contactpanda' ) );
+		wp_cache_delete( self::OPTION, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		wp_cache_delete( 'alloptions', 'options' );
+		return $definition;
+	}
+
+	public static function validate_form_value( $definition, $value ) {
+		$definition['required'] = false;
+		return self::sanitize_value( $definition, $value );
+	}
+
 	public static function csv_fields( $entity ) {
 		$fields = array();
 		foreach ( self::definitions( self::normalize_entity( $entity ) ) as $definition ) {
@@ -169,6 +237,13 @@ final class ContactPanda_Custom_Fields {
 		if ( $delete_id ) {
 			foreach ( $definitions as $definition ) {
 				if ( $delete_id !== $definition['id'] ) continue;
+				$forms = apply_filters( 'contactpanda_custom_field_form_usages', array(), $definition );
+				if ( $forms ) {
+					echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Remove the assignment from these forms before deleting the field.', 'contactpanda' ) . '</p><ul>';
+					foreach ( $forms as $form ) echo '<li>' . esc_html( $form ) . '</li>';
+					echo '</ul><p><a href="' . esc_url( self::settings_url() ) . '">' . esc_html__( 'Back to custom fields', 'contactpanda' ) . '</a></p></div>';
+					return;
+				}
 				/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
 				echo '<div class="contactpanda-admin-modal is-open"><section class="contactpanda-admin-modal-panel"><h2>' . esc_html__( 'Delete custom field?', 'contactpanda' ) . '</h2><p>' . esc_html( sprintf( __( 'Only the definition of “%s” will be removed. Existing values remain stored and can be restored by creating the same internal key again.', 'contactpanda' ), $definition['label'] ) ) . '</p><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="contactpanda_delete_custom_field"><input type="hidden" name="field_id" value="' . esc_attr( $definition['id'] ) . '">';
 				wp_nonce_field( 'contactpanda_delete_custom_field_' . $definition['id'] );
@@ -262,7 +337,18 @@ final class ContactPanda_Custom_Fields {
 		}
 		$new = array( 'id' => $id ?: wp_generate_uuid4(), 'key' => $key, 'label' => $label, 'group' => $group ?: 'General', 'entity' => $entity, 'type' => $type, 'required' => empty( $_POST['required'] ) ? 0 : 1, 'sort' => intval( $_POST['sort'] ?? 10 ), 'options' => $options );
 		$replaced = false;
-		foreach ( $definitions as $index => $definition ) if ( $new['id'] === $definition['id'] ) { $new['key'] = $definition['key']; $definitions[ $index ] = $new; $replaced = true; }
+		foreach ( $definitions as $index => $definition ) {
+			if ( $new['id'] !== $definition['id'] ) continue;
+			$new['key'] = $definition['key'];
+			if ( ! empty( $definition['origin'] ) ) $new['origin'] = $definition['origin'];
+			if ( ( $new['entity'] !== $definition['entity'] || $new['type'] !== $definition['type'] || $new['options'] !== ( $definition['options'] ?? array() ) )
+				&& apply_filters( 'contactpanda_custom_field_form_usages', array(), $definition ) ) {
+				self::notice( 'error', __( 'Remove the form assignments before changing the field type, options, or record type.', 'contactpanda' ) );
+				wp_safe_redirect( self::settings_url( array( 'edit_custom_field' => $id ) ) ); exit;
+			}
+			$definitions[ $index ] = $new;
+			$replaced = true;
+		}
 		if ( ! $replaced ) $definitions[] = $new;
 		update_option( self::OPTION, array_values( $definitions ), false );
 		self::notice( 'success', $replaced ? __( 'The custom field was updated.', 'contactpanda' ) : __( 'The custom field was created.', 'contactpanda' ) );
@@ -278,6 +364,9 @@ final class ContactPanda_Custom_Fields {
 		$all_definitions = self::definitions();
 		$deleted_definition = false;
 		foreach ( $all_definitions as $definition ) if ( $id === $definition['id'] ) { $deleted_definition = $definition; break; }
+		if ( $deleted_definition && apply_filters( 'contactpanda_custom_field_form_usages', array(), $deleted_definition ) ) {
+			wp_safe_redirect( self::settings_url( array( 'delete_custom_field' => $id ) ) ); exit;
+		}
 		if ( $deleted_definition && ! empty( $_POST['delete_values'] ) ) {
 			global $wpdb;
 			$tables = ContactPanda_Schema::table_names();

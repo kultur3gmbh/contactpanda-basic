@@ -11037,3 +11037,21 @@ msgstr ""
 
 msgid "View changelog"
 msgstr ""
+
+msgid "The custom field could not be saved."
+msgstr ""
+
+msgid "A contact field with this name or key already exists."
+msgstr ""
+
+msgid "Remove the assignment from these forms before deleting the field."
+msgstr ""
+
+msgid "Back to custom fields"
+msgstr ""
+
+msgid "Remove the form assignments before changing the field type, options, or record type."
+msgstr ""
+
+msgid "Contact fields have stable assignments, and linked forms are shown before a field is removed."
+msgstr ""
