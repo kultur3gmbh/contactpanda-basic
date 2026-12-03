@@ -1,7 +1,7 @@
 (function () {
 	'use strict';
 
-	var VERSION = '1.1.1';
+	var VERSION = '1.1.2';
 	var existing = window.PandaEditorUI || {};
 	var registry = existing.registry || {};
 
@@ -57,9 +57,32 @@
 	}
 
 
+	function insertionGap() {
+		var slot = document.createElement('div');
+		slot.className = 'panda-insertion-slot';
+		slot.setAttribute('aria-hidden', 'true');
+		var anchor = null;
+		var placement = null;
+		return {
+			contains: function (target) { return slot === target || slot.contains(target); },
+			show: function (target, after, offset) {
+				if (!target || !target.parentNode) return;
+				if (anchor === target && placement === after && slot.parentNode === target.parentNode) return;
+				anchor = target;
+				placement = after;
+				slot.dataset.axis = offset || 'block';
+				target.parentNode.insertBefore(slot, after ? target.nextSibling : target);
+			},
+			clear: function () { slot.remove(); anchor = null; placement = null; },
+			element: slot
+		};
+	}
+
 	var insertion = null;
-	function clearInsertion() { if (insertion && insertion.slot) insertion.slot.remove(); insertion = null; }
+	var gap = insertionGap();
+	function clearInsertion() { gap.clear(); insertion = null; }
 	var sequenceItems = '.contactpanda-newsletter-block,.contactpanda-column-child,[data-system-email-block],.pandawoo-layout-block';
+
 	document.addEventListener('dragstart', function(event) {
 		if (event.target.closest('[contenteditable="true"]')) return;
 		if (!event.target.closest(sequenceItems + ',[data-block-type],[data-add-visual-block],[data-system-email-type],[data-type],.contactpanda-block-palette button,.pandawoo-layout-palette button')) return;
@@ -73,9 +96,9 @@
 		var rect = item.getBoundingClientRect(), offset=insertion&&insertion.slot.parentNode===item.parentNode&&(insertion.slot.compareDocumentPosition(item)&Node.DOCUMENT_POSITION_FOLLOWING)?insertion.slot.getBoundingClientRect().height:0, after = event.clientY >= rect.top-offset + rect.height / 2;
 		if (insertion && insertion.item === item && insertion.after === after) return;
 		clearInsertion();
-		var slot = document.createElement('div'); slot.className = 'panda-insertion-slot'; slot.setAttribute('aria-hidden','true');
-		item.parentNode.insertBefore(slot, after ? item.nextSibling : item);
-		insertion = {item:item,after:after,slot:slot}; event.preventDefault();
+		gap.show(item, after);
+		insertion = {item:item, after:after, slot:gap.element};
+		event.preventDefault();
 	}, true);
 	document.addEventListener('drop', function(event) {
 		if (!insertion) return;
@@ -108,7 +131,8 @@
 		blocks: blocks,
 		enhance: enhance,
 		enhanceAll: enhanceAll,
-		switchPanel: switchPanel
+		switchPanel: switchPanel,
+		insertionGap: insertionGap
 	});
 
 	document.addEventListener('DOMContentLoaded', function () {

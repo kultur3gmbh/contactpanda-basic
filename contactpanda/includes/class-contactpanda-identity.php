@@ -16,6 +16,10 @@ final class ContactPanda_Identity {
 			return new WP_Error( 'contactpanda_portal_user_missing', __( 'The WordPress account could not be found.', 'contactpanda' ) );
 		}
 
+		if ( ContactPanda_Company_Access::is_function_account( $user->ID ) ) {
+			return self::empty_identity( $user, ContactPanda_Store::standalone() ? 'standalone' : 'groundhogg' );
+		}
+
 		$filtered = apply_filters( 'contactpanda_resolve_user_contact', null, $user, (bool) $create );
 		if ( null !== $filtered ) {
 			return $filtered;
@@ -98,7 +102,7 @@ final class ContactPanda_Identity {
 		}
 		$contact = ContactPanda_Store::contact_by_email( $user->user_email );
 		if ( $contact ) {
-			if ( ContactPanda_WordPress_Accounts::detached( $contact ) ) {
+			if ( ContactPanda_WordPress_Accounts::detached( $contact ) || ContactPanda_Company_Access::requires_review( $contact['id'] ) ) {
 				return $create
 					? new WP_Error( 'contactpanda_portal_contact_detached', __( 'This account must be linked to the person by an administrator.', 'contactpanda' ) )
 					: self::empty_identity( $user, 'standalone' );

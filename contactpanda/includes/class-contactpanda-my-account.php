@@ -186,9 +186,9 @@ final class ContactPanda_My_Account {
 	}
 
 	public static function maybe_flush_routes() {
-		if ( '3' !== get_option( 'contactpanda_account_routes_version' ) ) {
+		if ( '4' !== get_option( 'contactpanda_account_routes_version' ) ) {
 			flush_rewrite_rules( false );
-			update_option( 'contactpanda_account_routes_version', '3', false );
+			update_option( 'contactpanda_account_routes_version', '4', false );
 		}
 	}
 
@@ -540,7 +540,6 @@ final class ContactPanda_My_Account {
 				)
 			);
 		}
-		self::sync_standalone_company( $user_id, $billing_company );
 
 		return array( 'vat_verified' => $vat_verified, 'billing' => $billing, 'shipping' => $shipping );
 	}
@@ -554,28 +553,9 @@ final class ContactPanda_My_Account {
 		if ( ! ContactPanda_Store::standalone() ) return 0;
 		$id = $company_name ? ContactPanda_Store::company_by_name( $company_name ) : 0;
 		if ( ! $id ) return 0;
-		if ( current_user_can( 'manage_options' ) ) return $id;
-		$contact = ContactPanda_Store::contact_by_user_id( $user_id );
-		if ( ! $contact ) return 0;
-		foreach ( ContactPanda_Store::contact_company_relations( $contact['id'] ) as $relation ) {
-			if ( (int) $relation['company_id'] === (int) $id && ! empty( $relation['is_primary'] ) ) return $id;
-		}
-		return 0;
+		return ContactPanda_Company_Access::can_manage( $id, $user_id ) ? $id : 0;
 	}
 
-	private static function sync_standalone_company( $user_id, $company_name ) {
-		if ( ! ContactPanda_Store::standalone() ) {
-			return;
-		}
-		$user = get_user_by( 'id', absint( $user_id ) );
-		if ( ! $user ) {
-			return;
-		}
-		// Customers may enter billing labels, but only administrators can create
-		// a new relationship to a company that already exists in the directory.
-		if ( ContactPanda_Store::company_by_name( $company_name ) && ! current_user_can( 'manage_options' ) ) return;
-		ContactPanda_Store::link_contact_company_name( $user->user_email, $company_name );
-	}
 
 	public static function change_password() {
 		check_admin_referer( self::account_nonce_action( 'contactpanda_change_password' ) );

@@ -33,6 +33,39 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		fetch(CONTACTPANDA_CONFIG.ajaxUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'}, body: data.toString()});
 	});
 
+	document.addEventListener('click', async function (event) {
+		const button = event.target.closest('.contactpanda-copy-email');
+		if (!button) return;
+		const link = button.parentElement.querySelector('a[href^="mailto:"]');
+		const channel = button.parentElement.querySelector('.contactpanda-channel-value[data-value]');
+		const address = link ? link.getAttribute('href').slice(7) : (channel && channel.dataset.value);
+		if (!address) return;
+		const status = button.nextElementSibling;
+		status.textContent = '';
+		try {
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				await navigator.clipboard.writeText(address);
+			} else {
+				const field = document.createElement('textarea');
+				field.value = address;
+				field.style.position = 'fixed';
+				field.style.opacity = '0';
+				document.body.appendChild(field);
+				field.select();
+				const copied = document.execCommand('copy');
+				field.remove();
+				button.focus();
+				if (!copied) throw new Error('Copy unavailable');
+			}
+			status.textContent = button.dataset.copied;
+			const icon = button.firstElementChild;
+			icon.classList.replace('dashicons-admin-page', 'dashicons-yes');
+			clearTimeout(button.copyTimer);
+			button.copyTimer = setTimeout(function () { icon.classList.replace('dashicons-yes', 'dashicons-admin-page'); }, 1500);
+		} catch (error) {
+			status.textContent = button.dataset.copyFailed;
+		}
+	});
 	document.addEventListener('click', function (event) {
 		var copy = event.target.closest('.contactpanda-copy-shortcode');
 		if (!copy) return;
@@ -492,6 +525,8 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 				});
 				group.querySelector('.contactpanda-channel-list').prepend(row);
 			}
+			var copyEmail = row.querySelector('.contactpanda-copy-email');
+			if (copyEmail) copyEmail.hidden = !result.data.value;
 			var action = row.querySelector('.contactpanda-channel-action');
 			if (action) action.href = type === 'email' ? 'mailto:' + result.data.value : 'tel:' + result.data.value.replace(/[^0-9+]/g, '');
 			var deleteButton = row.querySelector('.contactpanda-delete-channel');

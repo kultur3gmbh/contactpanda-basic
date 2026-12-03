@@ -21,3 +21,5 @@
 .panda-editor__devices .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; }
 .panda-editor__devices .button.is-active { color: #fff; background: #5c5c5c; border-color: #5c5c5c; }
 .panda-editor__devices .button:focus-visible { outline: 2px solid #5c5c5c; outline-offset: 2px; }
+
+.panda-insertion-slot[data-axis="inline"] { grid-row: 1; grid-column: auto; min-height: 28px; width: auto; flex: 0 0 18px; }

@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.129
+Stable tag: 0.9.130
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,14 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.130 =
+
+* Registration records company access requests without assigning rights or changing existing company records.
+* Manage multiple company relationships, invitations, and delegated permissions in My Account.
+* Create or link dedicated company accounts with a chosen username and clear conflict checks.
+* Copy email addresses in person views and edit contact addresses in a responsive grid.
+* Provide a shared insertion gap for supported editor lists.
 
 = 0.9.129 =
 - Coordinated contact-field creation from the Plus form editor. Fields linked to forms are protected from incompatible changes or deletion.

@@ -638,3 +638,13 @@ body.contactpanda-modal-open{overflow:hidden}.contactpanda-mailing-modal{z-index
 .contactpanda-user-account-modal{box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0}
 .contactpanda-user-account-modal::backdrop{background:transparent}
 .contactpanda-user-account-modal .contactpanda-modal-panel{box-sizing:border-box}
+
+.contactpanda-contact-address-form { max-width: none; }
+.contactpanda-address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.contactpanda-address-fields > label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: #5f6f80; min-width: 0; }
+.contactpanda-address-fields > label :is(input:not([type="checkbox"]), select) { box-sizing: border-box; width: 100%; max-width: none; min-height: 40px; margin: 0; }
+.contactpanda-address-fields > :is(label:nth-child(-n+2), .contactpanda-address-sync, .contactpanda-address-message, .contactpanda-address-actions) { grid-column: 1 / -1; }
+.contactpanda-address-message:empty { display: none; }
+.contactpanda-address-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.contactpanda-address-actions .button { margin: 0; }
+@media (max-width: 782px) { .contactpanda-address-fields { grid-template-columns: minmax(0, 1fr); } }

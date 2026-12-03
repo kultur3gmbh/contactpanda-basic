@@ -2068,7 +2068,7 @@ final class ContactPanda_Plugin {
 
 	/** Explain user-relevant changes and provide a prepared feedback path. */
 	private static function render_dashboard_release_news() {
-		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Contact fields have stable assignments, and linked forms are shown before a field is removed.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
+		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Registration records company access requests without assigning rights or changing existing company records.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Manage multiple company relationships, invitations, and delegated permissions in My Account.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Copy email addresses in person views and edit contact addresses in a responsive grid.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
 		$feedback_url = add_query_arg( array( 'page' => 'contactpanda-business-support', 'new' => 1, 'source' => 'contactpanda-dashboard', 'subject' => __( 'Feedback from ContactPanda dashboard', 'contactpanda' ) ), admin_url( 'admin.php' ) );
 		if ( ! defined( 'CONTACTPANDA_BUSINESS_VERSION' ) ) $feedback_url = apply_filters( 'contactpanda_feedback_url', 'https://pandacosmo.com/' );
 		echo '<article class="contactpanda-card contactpanda-dashboard-feedback"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><div><h2>' . esc_html__( 'Have you noticed something?', 'contactpanda' ) . '</h2><p>' . esc_html__( 'Send feedback without having to collect technical details yourself. When Support Desk is available, the current page and version are prepared automatically.', 'contactpanda' ) . '</p><a class="button" href="' . esc_url( $feedback_url ) . '">' . esc_html__( 'Send feedback', 'contactpanda' ) . '</a></div></article>';
@@ -2564,6 +2564,7 @@ final class ContactPanda_Plugin {
 				echo '<td class="' . esc_attr( self::column_class( 'email', 'contactpanda-email-column' ) ) . '"><div class="contactpanda-list-email"><span title="' . esc_attr( $email ) . '">' . esc_html( $email ?: '—' ) . '</span>';
 			if ( is_email( $email ) ) {
 				echo '<a class="button panda-button-small contactpanda-mail-link" href="mailto:' . esc_attr( $email ) . '" aria-label="' . esc_attr__( 'Send email', 'contactpanda' ) . '" title="' . esc_attr__( 'Send email', 'contactpanda' ) . '"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span></a>';
+				self::render_copy_email();
 			}
 			echo '</div></td>';
 			$primary_phone = self::meta( $contact, array( 'primary_phone' ) );
@@ -2783,6 +2784,7 @@ final class ContactPanda_Plugin {
 			$icon = 'email' === $type ? 'email-alt' : 'phone';
 			echo '<a class="button panda-button-compact contactpanda-channel-action" href="' . esc_attr( $href ) . '" aria-label="' . esc_attr( $action_label ) . '" title="' . esc_attr( $action_label ) . '"><span class="dashicons dashicons-' . esc_attr( $icon ) . '" aria-hidden="true"></span></a>';
 		}
+		if ( 'email' === $type ) self::render_copy_email( empty( $response['value'] ) );
 		echo '</div>';
 		if ( $editable ) {
 			echo '<div class="contactpanda-channel-editor is-' . esc_attr( $type ) . '"' . ( $is_new ? '' : ' hidden' ) . '><label><span>' . esc_html__( 'Type', 'contactpanda' ) . '</span><select class="contactpanda-channel-label-select">';
@@ -2828,7 +2830,7 @@ final class ContactPanda_Plugin {
 			wp_nonce_field( 'contactpanda_contact_company_' . $contact_id );
 			echo '<label><span>' . esc_html__( 'Company', 'contactpanda' ) . '</span><select name="company_id" data-panda-searchable data-search-label="' . esc_attr__( 'Search companies', 'contactpanda' ) . '"><option value="0">' . esc_html__( 'Select company', 'contactpanda' ) . '</option>';
 			foreach ( ContactPanda_Store::companies() as $company ) echo '<option value="' . esc_attr( $company['id'] ) . '">' . esc_html( $company['name'] ) . '</option>';
-			echo '</select></label><label><span>' . esc_html__( 'Or create company', 'contactpanda' ) . '</span><input name="company_name"></label><label><span>' . esc_html__( 'Position / role', 'contactpanda' ) . '</span><input name="position"></label><label><input type="checkbox" name="primary_company" value="1"' . checked( empty( $relations ), true, false ) . '> ' . esc_html__( 'Use as primary company', 'contactpanda' ) . '</label><div class="contactpanda-modal-actions"><button class="button button-primary">' . esc_html( $add_label ) . '</button><button type="button" class="button contactpanda-close-company-relation">' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></form></div></div>';
+			echo '</select></label><label><span>' . esc_html__( 'Or create company', 'contactpanda' ) . '</span><input name="company_name"></label><label><span>' . esc_html__( 'Position / role', 'contactpanda' ) . '</span><input name="position"></label><label><input type="checkbox" name="primary_company" value="1"> ' . esc_html__( 'Use as primary company', 'contactpanda' ) . '</label><div class="contactpanda-modal-actions"><button class="button button-primary">' . esc_html( $add_label ) . '</button><button type="button" class="button contactpanda-close-company-relation">' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></form></div></div>';
 		}
 		echo '</div>';
 	}
@@ -4302,6 +4304,7 @@ final class ContactPanda_Plugin {
 		echo '<main><section class="contactpanda-card contactpanda-tabs-card" data-tabs><div class="contactpanda-tabs" role="tablist" aria-label="' . esc_attr__( 'Company data', 'contactpanda' ) . '">';
 		foreach ( array( 'contacts' => __( 'People', 'contactpanda' ), 'orders' => __( 'Orders & invoices', 'contactpanda' ), 'notes' => __( 'Notes', 'contactpanda' ), 'activities' => __( 'Activities', 'contactpanda' ), 'description' => __( 'Description', 'contactpanda' ) ) as $key => $label ) echo '<button type="button" class="contactpanda-tab' . ( 'contacts' === $key ? ' is-active' : '' ) . '" id="cp-company-' . absint( $id ) . '-' . esc_attr( $key ) . '-tab" role="tab" aria-selected="' . ( 'contacts' === $key ? 'true' : 'false' ) . '" aria-controls="cp-company-' . absint( $id ) . '-' . esc_attr( $key ) . '" tabindex="' . ( 'contacts' === $key ? '0' : '-1' ) . '">' . esc_html( $label ) . '</button>';
 		echo '</div><div class="contactpanda-tab-panel" role="tabpanel" id="cp-company-' . absint( $id ) . '-contacts" aria-labelledby="cp-company-' . absint( $id ) . '-contacts-tab"><section><h2>' . esc_html__( 'People', 'contactpanda' ) . ' <span class="contactpanda-count">' . esc_html( count( $contacts ) ) . '</span></h2>';
+		if ( ! $readonly ) ContactPanda_Company_Access::render_company( $id );
 		if ( ! $readonly ) echo '<p><button type="button" class="button contactpanda-open-new-person" data-company-id="' . absint( $id ) . '" data-company-name="' . esc_attr( $name ) . '"><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span> ' . esc_html__( 'Add person', 'contactpanda' ) . '</button></p>';
 		if ( $can_link ) self::company_person_form( $id, 0, '', $name );
 		if ( $contacts ) {
@@ -4747,6 +4750,11 @@ final class ContactPanda_Plugin {
 		if ( $standalone ) {
 			echo '</section>';
 		}
+	}
+
+	private static function render_copy_email( $hidden = false ) {
+		$label = __( 'Copy email address', 'contactpanda' );
+		echo '<button type="button" class="button panda-button-small contactpanda-copy-email"' . ( $hidden ? ' hidden' : '' ) . ' aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '" data-copied="' . esc_attr__( 'Email address copied', 'contactpanda' ) . '" data-copy-failed="' . esc_attr__( 'Email address could not be copied', 'contactpanda' ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span></button><span class="screen-reader-text" role="status"></span>';
 	}
 
 	private static function render_contact_address_form( $address, $countries, $contact_id, $editable, $can_sync ) {

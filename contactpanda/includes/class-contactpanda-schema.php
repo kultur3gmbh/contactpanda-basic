@@ -7,7 +7,7 @@ final class ContactPanda_Schema {
 	private static $table_cache = array();
 	private static $column_cache = array();
 
-	const VERSION = '2.3.0';
+	const VERSION = '2.4.0';
 	const VERSION_OPTION = 'contactpanda_db_version';
 
 	/**
@@ -135,6 +135,10 @@ final class ContactPanda_Schema {
 			position varchar(190) NOT NULL DEFAULT '',
 			is_primary tinyint(1) unsigned NOT NULL DEFAULT 0,
 			is_primary_company tinyint(1) unsigned NOT NULL DEFAULT 0,
+			confirmed_at datetime DEFAULT NULL,
+			company_primary tinyint(1) unsigned NOT NULL DEFAULT 0,
+			company_admin tinyint(1) unsigned NOT NULL DEFAULT 0,
+			license_access tinyint(1) unsigned NOT NULL DEFAULT 0,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
@@ -396,7 +400,7 @@ final class ContactPanda_Schema {
 		$required = array(
 			'contacts'   => array( 'uuid', 'title_prefix', 'vat_id', 'vat_status', 'vat_verified_at' ),
 			'companies'  => array( 'uuid', 'legal_name', 'vat_id', 'vat_status', 'vat_verified_at' ),
-			'company_contacts' => array( 'company_id', 'contact_id', 'is_primary', 'is_primary_company' ),
+			'company_contacts' => array( 'company_id', 'contact_id', 'is_primary', 'is_primary_company', 'confirmed_at', 'company_primary', 'company_admin', 'license_access' ),
 			'tags'       => array( 'description' ),
 			'salutations' => array( 'first_name_normalized', 'language', 'salutation', 'source' ),
 			'import_runs' => array( 'uuid', 'source', 'entity_type', 'status', 'started_at' ),

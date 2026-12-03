@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ContactPanda Basic
  * Description: Free contact and company management for WordPress with newsletters, WooCommerce, and a migration assistant for existing CRM data.
- * Version: 0.9.129
+ * Version: 0.9.130
  * Author: Kultur3 GmbH
  * License: GPLv3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CONTACTPANDA_VERSION', '0.9.129' );
+define( 'CONTACTPANDA_VERSION', '0.9.130' );
 // Keep browser caches independent from the public plugin version so that
 // corrected admin interactions are loaded even for same-version test builds.
 define( 'CONTACTPANDA_ASSET_VERSION', CONTACTPANDA_VERSION . '-20261128-1' );
@@ -124,6 +124,7 @@ function contactpanda_autoload( $class ) {
 		'ContactPanda_Person_Profile' => 'class-contactpanda-person-profile.php',
 		'ContactPanda_Pagination' => 'class-contactpanda-pagination.php',
 		'ContactPanda_Plugin' => 'class-contactpanda-plugin.php', 'ContactPanda_Modules' => 'class-contactpanda-modules.php',
+		'ContactPanda_Company_Access' => 'class-contactpanda-company-access.php',
 		'ContactPanda_Company_Profile' => 'class-contactpanda-company-profile.php',
 		'ContactPanda_System_Emails' => 'class-contactpanda-system-emails.php', 'ContactPanda_Capabilities' => 'class-contactpanda-capabilities.php',
 		'ContactPanda_Schema' => 'class-contactpanda-schema.php', 'ContactPanda_Identity_Store' => 'class-contactpanda-identity-store.php',
@@ -358,3 +359,5 @@ function contactpanda_newsletter_admin_assets( $hook ) {
 add_action( 'admin_enqueue_scripts', 'contactpanda_newsletter_admin_assets', 20 );
 
 register_activation_hook( __FILE__, array( 'ContactPanda_Registration', 'activate' ) );
+
+add_action( 'init', array( 'ContactPanda_Company_Access', 'boot' ), 5 );

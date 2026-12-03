@@ -178,11 +178,11 @@ final class ContactPanda_Customer_Portal {
 	private static function company_relationships( $identity ) {
 		if ( ! ContactPanda_Store::standalone() || empty( $identity['id'] ) ) return;
 		global $wpdb; $t = ContactPanda_Schema::table_names();
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT c.name,r.position,r.is_primary,r.is_primary_company FROM %i r INNER JOIN %i c ON c.id=r.company_id WHERE r.contact_id=%d AND c.deleted_at IS NULL ORDER BY r.is_primary_company DESC,c.name LIMIT 100", $t['company_contacts'], $t['companies'], absint( $identity['id'] ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared owned CRM tables have no object API; fresh authorization relationships and atomic writes must not use stale cached results.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT c.name,r.position,r.company_primary,r.is_primary_company,c.id FROM %i r INNER JOIN %i c ON c.id=r.company_id WHERE r.contact_id=%d AND c.deleted_at IS NULL ORDER BY r.is_primary_company DESC,c.name LIMIT 100", $t['company_contacts'], $t['companies'], absint( $identity['id'] ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared owned CRM tables have no object API; fresh authorization relationships and atomic writes must not use stale cached results.
 		if ( ! $rows ) return;
 		echo '<section><h2>' . esc_html__( 'Company relationships', 'contactpanda' ) . '</h2><ul>';
 		foreach ( $rows as $row ) {
-			$details = array_filter( array( $row['position'], ! empty( $row['is_primary_company'] ) ? __( 'Main company contact', 'contactpanda' ) : '', ! empty( $row['is_primary'] ) ? __( 'Authorized primary contact', 'contactpanda' ) : '' ) );
+			$details = array_filter( array( $row['position'], ! empty( $row['is_primary_company'] ) ? __( 'Primary company', 'contactpanda' ) : '', ! empty( $row['company_primary'] ) ? __( 'Primary contact', 'contactpanda' ) : '', ContactPanda_Company_Access::level_label( ContactPanda_Company_Access::license_level( get_current_user_id(), (int) $row['id'] ) ) ) );
 			echo '<li><strong>' . esc_html( $row['name'] ) . '</strong>' . ( $details ? ' · ' . esc_html( implode( ' · ', $details ) ) : '' ) . '</li>';
 		}
 		echo '</ul><p class="description">' . esc_html__( 'Company roles are assigned by the administrator. Changing a billing company does not grant access to company licenses.', 'contactpanda' ) . '</p></section>';

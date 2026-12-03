@@ -11055,3 +11055,111 @@ msgstr ""
 
 msgid "Contact fields have stable assignments, and linked forms are shown before a field is removed."
 msgstr ""
+
+msgid "Copy email address"
+msgstr ""
+
+msgid "Email address copied"
+msgstr ""
+
+msgid "Email address could not be copied"
+msgstr ""
+
+msgid "No access"
+msgstr ""
+
+msgid "Manage"
+msgstr ""
+
+msgid "Company access"
+msgstr ""
+
+msgid "License access"
+msgstr ""
+
+msgid "Company administration"
+msgstr ""
+
+msgid "Primary contact"
+msgstr ""
+
+msgid "Save company"
+msgstr ""
+
+msgid "Save access"
+msgstr ""
+
+msgid "Revoke company access"
+msgstr ""
+
+msgid "Confirm relationship"
+msgstr ""
+
+msgid "Invited person"
+msgstr ""
+
+msgid "Send invitation"
+msgstr ""
+
+msgid "Accept company invitation"
+msgstr ""
+
+msgid "Approve company access request"
+msgstr ""
+
+msgid "Hand over my company administration after acceptance"
+msgstr ""
+
+msgid "Save company account"
+msgstr ""
+
+msgid "Disconnect company account"
+msgstr ""
+
+msgid "Invitation to a company account"
+msgstr ""
+
+msgid "Invitation for %1$s. Sign in with the invited email address and confirm the invitation.\n\n%2$s"
+msgstr ""
+
+msgid "Add company or request access"
+msgstr ""
+
+msgid "The company access request was recorded for review."
+msgstr ""
+
+msgid "Company access updated."
+msgstr ""
+
+msgid "Company access could not be updated. Check the relationship and its permissions."
+msgstr ""
+
+msgid "Company created in the customer account"
+msgstr ""
+
+msgid "Company permissions updated"
+msgstr ""
+
+msgid "Company invitation accepted"
+msgstr ""
+
+msgid "Company account disconnected"
+msgstr ""
+
+msgid "Company account assigned"
+msgstr ""
+
+msgid "Updated by WordPress user #%d."
+msgstr ""
+
+msgid "Registration records company access requests without assigning rights or changing existing company records."
+msgstr ""
+
+msgid "Manage multiple company relationships, invitations, and delegated permissions in My Account."
+msgstr ""
+
+msgid "Copy email addresses in person views and edit contact addresses in a responsive grid."
+msgstr ""
+
+msgid "No primary company"
+msgstr ""

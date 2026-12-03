@@ -445,28 +445,23 @@ final class ContactPanda_Store {
 		if ( $primary_company ) {
 			$wpdb->update( $table, array( 'is_primary_company' => 0, 'updated_at' => current_time( 'mysql' ) ), array( 'contact_id' => absint( $contact_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 		}
-		$writer = $preserve_existing ? 'insert' : 'replace';
-		$saved = false !== $wpdb->$writer( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-			$table,
-			array(
-				'company_id'        => absint( $company_id ),
-				'contact_id'        => absint( $contact_id ),
-				'relationship_type' => 'employee',
-				'position'          => sanitize_text_field( $position ),
-				'is_primary'        => $primary ? 1 : 0,
-				'is_primary_company' => $primary_company ? 1 : 0,
-				'created_at'        => current_time( 'mysql' ),
-				'updated_at'        => current_time( 'mysql' ),
-			)
+		$keys = array( 'company_id' => absint( $company_id ), 'contact_id' => absint( $contact_id ) );
+		$fields = array(
+			'position'           => sanitize_text_field( $position ),
+			'is_primary_company' => $primary_company ? 1 : 0,
+			'updated_at'         => current_time( 'mysql' ),
 		);
-		if ( $saved ) self::ensure_primary_company( $contact_id );
-		return $saved;
+		$linked = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE company_id=%d AND contact_id=%d', $table, $keys['company_id'], $keys['contact_id'] ) );
+		if ( $linked ) return ! $preserve_existing && false !== $wpdb->update( $table, $fields, $keys );
+		return false !== $wpdb->insert( $table, $keys + $fields + array(
+			'relationship_type' => 'employee', 'is_primary' => $primary ? 1 : 0, 'created_at' => $fields['updated_at'],
+		) );
 	}
 
 	public static function contact_company_relations( $contact_id ) {
 		global $wpdb;
 		$tables = ContactPanda_Schema::table_names();
-		$sql = "SELECT r.company_id,r.contact_id,r.relationship_type,r.position,r.is_primary,r.is_primary_company,c.name,c.legal_name,c.website FROM %i r INNER JOIN %i c ON c.id=r.company_id WHERE r.contact_id=%d AND c.deleted_at IS NULL ORDER BY r.is_primary_company DESC,c.name ASC";
+		$sql = "SELECT r.company_id,r.contact_id,r.relationship_type,r.position,r.is_primary,r.is_primary_company,r.confirmed_at,r.company_primary,r.company_admin,r.license_access,c.name,c.legal_name,c.website FROM %i r INNER JOIN %i c ON c.id=r.company_id WHERE r.contact_id=%d AND c.deleted_at IS NULL ORDER BY r.is_primary_company DESC,c.name ASC";
 		return (array) $wpdb->get_results( $wpdb->prepare( $sql, $tables['company_contacts'], $tables['companies'], absint( $contact_id ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 	}
 
@@ -474,7 +469,6 @@ final class ContactPanda_Store {
 		global $wpdb;
 		$table = ContactPanda_Schema::table_names()['company_contacts'];
 		$deleted = false !== $wpdb->delete( $table, array( 'company_id' => absint( $company_id ), 'contact_id' => absint( $contact_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-		if ( $deleted ) self::ensure_primary_company( $contact_id );
 		return $deleted;
 	}
 
@@ -494,7 +488,6 @@ final class ContactPanda_Store {
 			$data,
 			array( 'company_id' => $company_id, 'contact_id' => $contact_id )
 		);
-		if ( $updated ) self::ensure_primary_company( $contact_id );
 		return $updated;
 	}
 
@@ -516,13 +509,7 @@ final class ContactPanda_Store {
 		return true;
 	}
 
-	private static function ensure_primary_company( $contact_id ) {
-		global $wpdb;
-		$table = ContactPanda_Schema::table_names()['company_contacts'];
-		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE contact_id=%d AND is_primary_company=1 LIMIT 1", $table, absint( $contact_id ) ) ) ) return; // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-		$id = absint( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE contact_id=%d ORDER BY id ASC LIMIT 1", $table, absint( $contact_id ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-		if ( $id ) $wpdb->update( $table, array( 'is_primary_company' => 1, 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-	}
+
 
 	public static function update_company( $id, $field, $value ) {
 		global $wpdb;
@@ -880,7 +867,6 @@ final class ContactPanda_Store {
 					$wpdb->delete( $tables['contact_tags'], array( 'contact_id' => $donor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 					$wpdb->delete( $tables['company_contacts'], array( 'contact_id' => $donor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 				}
-				self::ensure_primary_company( $primary_id );
 				self::set_contact_meta( $primary_id, 'merged_contact_ids', $ids );
 				self::set_contact_meta( $primary_id, 'merged_email_aliases', array_values( array_unique( array_filter( $aliases ) ) ) );
 				if ( class_exists( 'ContactPanda_Identity_Store' ) ) {
@@ -918,7 +904,6 @@ final class ContactPanda_Store {
 					$wpdb->update( $tables['activities'], array( 'company_id' => $primary_id ), array( 'company_id' => $donor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 					$wpdb->delete( $tables['company_contacts'], array( 'company_id' => $donor ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 				}
-				foreach ( array_unique( $affected_contacts ) as $contact_id ) self::ensure_primary_company( $contact_id );
 				self::set_company_meta( $primary_id, 'merged_company_ids', $ids );
 				$wpdb->query( $wpdb->prepare( "UPDATE %i SET deleted_at=%s, updated_at=%s WHERE id IN (" . implode( ',', array_fill( 0, count( $donors ), '%d' ) ) . ')', array_merge( array( $table, $now, $now ), $donors ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 				/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
@@ -1225,7 +1210,7 @@ final class ContactPanda_Store {
 
 	public static function sync_registration( $user_id, $data ) {
 		$contact = self::contact_by_email( $data['email'], true );
-		if ( $contact && ( ! empty( $contact['deleted_at'] ) || ContactPanda_WordPress_Accounts::detached( $contact ) || ( ! empty( $contact['user_id'] ) && (int) $contact['user_id'] !== (int) $user_id ) ) ) {
+		if ( $contact && ( ! empty( $contact['deleted_at'] ) || ContactPanda_Company_Access::requires_review( $contact['id'] ) || ContactPanda_WordPress_Accounts::detached( $contact ) || ( ! empty( $contact['user_id'] ) && (int) $contact['user_id'] !== (int) $user_id ) ) ) {
 			return new WP_Error( 'contactpanda_account_contact_conflict', __( 'This account or email address belongs to another ContactPanda person.', 'contactpanda' ) );
 		}
 		$contact_id = $contact ? (int) $contact['id'] : self::create_contact( array_merge( $data, array( 'user_id' => $user_id, 'source' => 'registration', 'optin_status' => 'unconfirmed' ) ) );
@@ -1251,15 +1236,8 @@ final class ContactPanda_Store {
 			)
 		);
 		if ( ! empty( $data['company'] ) ) {
-			$company_id = self::company_by_name( $data['company'], true );
-			if ( $company_id && ! self::company( $company_id ) ) return $contact_id;
-			if ( ! $company_id ) $company_id = self::create_company( array( 'name' => $data['company'], 'industry' => $data['industry'], 'website' => $data['website'], 'vat_id' => $data['vat_id'] ) );
-			if ( $company_id ) {
-				self::update_company_profile( $company_id, $data );
-				self::update_company( $company_id, 'vat_status', ! empty( $data['vat_verified'] ) ? 'valid' : ( empty( $data['vat_id'] ) ? 'unchecked' : 'unverified' ) );
-				self::update_company( $company_id, 'vat_verified_at', ! empty( $data['vat_verified'] ) ? current_time( 'mysql' ) : '' );
-				self::link_company_contact( $company_id, $contact_id, $data['position'] ?? '', true );
-			}
+			// Registration verifies an account, not its authority to act for a company.
+			ContactPanda_Company_Access::record_request( $user_id, $contact_id, $data['company'], $data['position'] ?? '' );
 		}
 		return $contact_id;
 	}

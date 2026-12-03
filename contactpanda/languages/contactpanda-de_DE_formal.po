@@ -10030,3 +10030,111 @@ msgstr "Vor Änderungen an Feldtyp, Optionen oder Datensatztyp die Formularzuord
 
 msgid "Contact fields have stable assignments, and linked forms are shown before a field is removed."
 msgstr "Kontaktfelder behalten ihre Zuordnungen. Vor dem Löschen werden verknüpfte Formulare angezeigt."
+
+msgid "Copy email address"
+msgstr "E-Mail-Adresse kopieren"
+
+msgid "Email address copied"
+msgstr "E-Mail-Adresse kopiert"
+
+msgid "Email address could not be copied"
+msgstr "E-Mail-Adresse konnte nicht kopiert werden"
+
+msgid "No access"
+msgstr "Kein Zugriff"
+
+msgid "Manage"
+msgstr "Verwalten"
+
+msgid "Company access"
+msgstr "Firmenzugriff"
+
+msgid "License access"
+msgstr "Lizenzzugriff"
+
+msgid "Company administration"
+msgstr "Firmenverwaltung"
+
+msgid "Primary contact"
+msgstr "Hauptansprechperson"
+
+msgid "Save company"
+msgstr "Firma speichern"
+
+msgid "Save access"
+msgstr "Zugriff speichern"
+
+msgid "Revoke company access"
+msgstr "Firmenzugriff entziehen"
+
+msgid "Confirm relationship"
+msgstr "Zuordnung bestätigen"
+
+msgid "Invited person"
+msgstr "Eingeladene Person"
+
+msgid "Send invitation"
+msgstr "Einladung senden"
+
+msgid "Accept company invitation"
+msgstr "Firmeneinladung annehmen"
+
+msgid "Approve company access request"
+msgstr "Firmenzugriff bestätigen"
+
+msgid "Hand over my company administration after acceptance"
+msgstr "Firmenverwaltung nach Annahme der Einladung übergeben"
+
+msgid "Save company account"
+msgstr "Firmenkonto speichern"
+
+msgid "Disconnect company account"
+msgstr "Firmenkonto trennen"
+
+msgid "Invitation to a company account"
+msgstr "Einladung zu einem Firmenkonto"
+
+msgid "Invitation for %1$s. Sign in with the invited email address and confirm the invitation.\n\n%2$s"
+msgstr "Einladung für %1$s. Mit der eingeladenen E-Mail-Adresse anmelden und die Einladung bestätigen.\n\n%2$s"
+
+msgid "Add company or request access"
+msgstr "Firma anlegen oder Zugriff beantragen"
+
+msgid "The company access request was recorded for review."
+msgstr "Die Anfrage für den Firmenzugriff wurde zur Prüfung gespeichert."
+
+msgid "Company access updated."
+msgstr "Firmenzugriff aktualisiert."
+
+msgid "Company access could not be updated. Check the relationship and its permissions."
+msgstr "Der Firmenzugriff konnte nicht aktualisiert werden. Zuordnung und Berechtigungen prüfen."
+
+msgid "Company created in the customer account"
+msgstr "Firma im Kundenkonto angelegt"
+
+msgid "Company permissions updated"
+msgstr "Firmenberechtigungen aktualisiert"
+
+msgid "Company invitation accepted"
+msgstr "Firmeneinladung angenommen"
+
+msgid "Company account disconnected"
+msgstr "Firmenkonto getrennt"
+
+msgid "Company account assigned"
+msgstr "Firmenkonto zugeordnet"
+
+msgid "Updated by WordPress user #%d."
+msgstr "Aktualisiert durch WordPress-Benutzer Nr. %d."
+
+msgid "Registration records company access requests without assigning rights or changing existing company records."
+msgstr "Die Registrierung erfasst Anfragen zur Firmenzuordnung. Firmenrechte und bestehende Firmendaten bleiben dabei erhalten."
+
+msgid "Manage multiple company relationships, invitations, and delegated permissions in My Account."
+msgstr "Mehrere Firmenzuordnungen, Einladungen und Berechtigungen im Kundenkonto verwalten."
+
+msgid "Copy email addresses in person views and edit contact addresses in a responsive grid."
+msgstr "E-Mail-Adressen in Personenansichten kopieren und Kontaktadressen in übersichtlichen, responsiven Feldern bearbeiten."
+
+msgid "No primary company"
+msgstr "Keine Hauptfirma"
