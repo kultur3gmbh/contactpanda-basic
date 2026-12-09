@@ -13,7 +13,7 @@ final class ContactPanda_Avada_Newsletter {
 
 		fusion_builder_map(
 			array(
-				'name'      => __( 'ContactPanda Newsletter Signup', 'contactpanda' ),
+				'name'      => __( 'Panda Newsletter Signup', 'contactpanda' ),
 				'shortcode' => self::SHORTCODE,
 				'icon'      => 'fusiona-envelope',
 				'params'    => array(

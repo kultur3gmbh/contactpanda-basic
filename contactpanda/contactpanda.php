@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ContactPanda Basic
  * Description: Free contact and company management for WordPress with newsletters, WooCommerce, and a migration assistant for existing CRM data.
- * Version: 0.9.132
+ * Version: 0.9.133
  * Author: Kultur3 GmbH
  * License: GPLv3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CONTACTPANDA_VERSION', '0.9.132' );
+define( 'CONTACTPANDA_VERSION', '0.9.133' );
 // Keep browser caches independent from the public plugin version so that
 // corrected admin interactions are loaded even for same-version test builds.
 define( 'CONTACTPANDA_ASSET_VERSION', CONTACTPANDA_VERSION . '-20261128-1' );
@@ -129,6 +129,7 @@ function contactpanda_autoload( $class ) {
 		'ContactPanda_System_Emails' => 'class-contactpanda-system-emails.php', 'ContactPanda_Capabilities' => 'class-contactpanda-capabilities.php',
 		'ContactPanda_Schema' => 'class-contactpanda-schema.php', 'ContactPanda_Identity_Store' => 'class-contactpanda-identity-store.php',
 		'ContactPanda_Newsletter_Schema' => 'class-contactpanda-newsletter-schema.php', 'ContactPanda_Store' => 'class-contactpanda-store.php',
+		'ContactPanda_Newsletter_Archive' => 'class-contactpanda-newsletter-archive.php',
 		'ContactPanda_Trash' => 'class-contactpanda-trash.php', 'ContactPanda_Data_Tools' => 'class-contactpanda-data-tools.php',
 		'ContactPanda_Custom_Fields' => 'class-contactpanda-custom-fields.php', 'ContactPanda_Events' => 'class-contactpanda-events.php',
 		'ContactPanda_Registration' => 'class-contactpanda-registration.php', 'ContactPanda_Identity' => 'class-contactpanda-identity.php',
@@ -209,8 +210,10 @@ add_action( 'plugins_loaded', 'contactpanda_boot_context', 29 );
 function contactpanda_register_public_blocks() {
 	if ( ContactPanda_Runtime::is_backoffice() ) return;
 	wp_register_script( 'contactpanda-newsletter-signup-block', CONTACTPANDA_URL . 'assets/contactpanda-newsletter-signup-block.js', array( 'wp-blocks', 'wp-block-editor', 'wp-components', 'wp-element', 'wp-i18n', 'wp-server-side-render' ), CONTACTPANDA_ASSET_VERSION, true );
+	wp_localize_script( 'contactpanda-newsletter-signup-block', 'contactpandaNewsletterBlockTitle', array( 'title' => __( 'Panda Newsletter Signup', 'contactpanda' ) ) );
 	register_block_type( 'contactpanda/newsletter-signup', array( 'api_version' => 2, 'editor_script' => 'contactpanda-newsletter-signup-block', 'render_callback' => array( 'ContactPanda_Registration', 'newsletter_block' ), 'attributes' => array( 'layout' => array( 'type' => 'string', 'default' => 'compact' ) ) ) );
 	wp_register_script( 'contactpanda-portal-block', CONTACTPANDA_URL . 'assets/contactpanda-portal-block.js', array( 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-server-side-render' ), CONTACTPANDA_ASSET_VERSION, true );
+	wp_localize_script( 'contactpanda-portal-block', 'contactpandaPortalBlockTitle', array( 'title' => __( 'Panda Customer Portal', 'contactpanda' ) ) );
 	register_block_type( 'contactpanda/customer-portal', array( 'api_version' => 2, 'editor_script' => 'contactpanda-portal-block', 'render_callback' => array( 'ContactPanda_Customer_Portal', 'block' ), 'attributes' => array( 'defaultTab' => array( 'type' => 'string', 'default' => 'profile' ) ) ) );
 }
 add_action( 'init', 'contactpanda_register_public_blocks', 9 );

@@ -4,7 +4,7 @@
 	const el = element.createElement;
 	blocks.registerBlockType( 'contactpanda/customer-portal', {
 		apiVersion: 2,
-		title: i18n.__( 'ContactPanda customer portal', 'contactpanda' ),
+		title: (window.contactpandaPortalBlockTitle || {}).title || 'Panda Customer Portal',
 		description: i18n.__( 'Shows the signed-in customer their profile, preferences, and available ContactPanda services.', 'contactpanda' ),
 		icon: 'id-alt',
 		category: 'widgets',

@@ -13,7 +13,7 @@ final class ContactPanda_Newsletter_Schema {
 	private static $table_cache = array();
 	private static $column_cache = array();
 
-	const VERSION = '1.4.0';
+	const VERSION = '1.5.0';
 	const VERSION_OPTION = 'contactpanda_newsletter_db_version';
 
 	public static function table_names() {
@@ -201,6 +201,8 @@ final class ContactPanda_Newsletter_Schema {
 			external_source varchar(60) NOT NULL DEFAULT '',
 			external_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			archived_html longtext NULL,
+			archive_visible tinyint(1) unsigned NOT NULL DEFAULT 0,
+			archive_public_html longtext NULL,
 			opened_count int unsigned NOT NULL DEFAULT 0,
 			clicked_count int unsigned NOT NULL DEFAULT 0,
 			unsubscribed_count int unsigned NOT NULL DEFAULT 0,
@@ -217,6 +219,7 @@ final class ContactPanda_Newsletter_Schema {
 			PRIMARY KEY  (id),
 			KEY source_object (external_source,external_id),
 			KEY campaign_group_id (campaign_group_id),
+			KEY archive_visible (archive_visible),
 			KEY status (status),
 			KEY scheduled_at (scheduled_at)
 		) $charset;";
@@ -321,7 +324,7 @@ final class ContactPanda_Newsletter_Schema {
 			'templates'       => array( 'content_json', 'content_html', 'status', 'gallery_source_id' ),
 			'segments'        => array( 'entity_type', 'relation_mode', 'rules_json' ),
 			'campaign_groups' => array( 'name', 'description' ),
-			'campaigns'       => array( 'segment_id', 'manual_contact_ids', 'audience_mode', 'audience_source', 'recipient_search', 'ignore_marketing_consent', 'from_email', 'status', 'subject_b', 'ab_test_percent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content' ),
+			'campaigns'       => array( 'segment_id', 'manual_contact_ids', 'audience_mode', 'audience_source', 'recipient_search', 'ignore_marketing_consent', 'from_email', 'status', 'subject_b', 'ab_test_percent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'archive_visible', 'archive_public_html' ),
 			'recipients'      => array( 'campaign_id', 'email', 'status', 'subject_variant' ),
 			'suppressions'    => array( 'email_hash', 'reason' ),
 		);

@@ -10182,3 +10182,36 @@ msgstr "Je Element lassen sich die sichtbaren Bildschirmgrößen sowie Felder ne
 #: includes/class-contactpanda-plugin.php
 msgid "The element uses the existing signup form, consent settings, and confirmation email."
 msgstr "Das Element verwendet das bestehende Anmeldeformular mit Einwilligung und Bestätigungsmail."
+
+msgid "Use Panda names for the newsletter signup and customer portal in page builders."
+msgstr "Newsletter-Anmeldung und Kundenkonto heißen in Website-Buildern einheitlich Panda."
+
+msgid "Search mailings and dropdown options using several words in any order."
+msgstr "Mailings und Auswahllisten lassen sich mit mehreren Wörtern in beliebiger Reihenfolge durchsuchen."
+
+msgid "Add a per-mailing switch for the public newsletter archive with ContactPanda Plus."
+msgstr "Mit ContactPanda Plus erhält jedes Mailing einen Schalter für die Freigabe im öffentlichen Newsletter-Archiv."
+
+msgid "Panda Newsletter Signup"
+msgstr "Panda Newsletter-Anmeldung"
+
+msgid "Panda Customer Portal"
+msgstr "Panda Kundenkonto"
+
+msgid "In archive"
+msgstr "Im Archiv"
+
+msgid "In archive: %s"
+msgstr "Im Archiv: %s"
+
+msgid "Invalid archive setting."
+msgstr "Ungültige Archivauswahl."
+
+msgid "Only sent newsletters can be shown in the public archive."
+msgstr "Nur versandte Newsletter können im öffentlichen Archiv erscheinen."
+
+msgid "This newsletter has no content for the public archive."
+msgstr "Für diesen Newsletter ist kein Inhalt für das öffentliche Archiv vorhanden."
+
+msgid "The archive setting could not be saved."
+msgstr "Die Archivauswahl konnte nicht gespeichert werden."

@@ -11207,3 +11207,36 @@ msgstr ""
 #: includes/class-contactpanda-plugin.php
 msgid "The element uses the existing signup form, consent settings, and confirmation email."
 msgstr ""
+
+msgid "Use Panda names for the newsletter signup and customer portal in page builders."
+msgstr ""
+
+msgid "Search mailings and dropdown options using several words in any order."
+msgstr ""
+
+msgid "Add a per-mailing switch for the public newsletter archive with ContactPanda Plus."
+msgstr ""
+
+msgid "Panda Newsletter Signup"
+msgstr ""
+
+msgid "Panda Customer Portal"
+msgstr ""
+
+msgid "In archive"
+msgstr ""
+
+msgid "In archive: %s"
+msgstr ""
+
+msgid "Invalid archive setting."
+msgstr ""
+
+msgid "Only sent newsletters can be shown in the public archive."
+msgstr ""
+
+msgid "This newsletter has no content for the public archive."
+msgstr ""
+
+msgid "The archive setting could not be saved."
+msgstr ""

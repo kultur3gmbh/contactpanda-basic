@@ -50,7 +50,7 @@ final class ContactPanda_Customer_Portal {
 		}
 		fusion_builder_map(
 			array(
-				'name'       => __( 'ContactPanda customer portal', 'contactpanda' ),
+				'name'       => __( 'Panda Customer Portal', 'contactpanda' ),
 				'shortcode'  => self::SHORTCODE,
 				'icon'       => 'fusiona-user',
 				'params'     => array(),

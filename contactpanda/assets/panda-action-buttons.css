@@ -87,3 +87,10 @@
 	.panda-switch { min-height: max(44px, var(--panda-switch-height)); }
 	:root body .button.panda-button-small { --panda-context-height: 44px; }
 }
+
+/* Keep pressed standard actions visibly selected between interactions. */
+:root body .button:is(.panda-button-regular,.panda-button-compact,.panda-button-medium,.panda-button-small)[aria-pressed="true"]:not(.is-delete,.is-danger) {
+	background: var(--panda-button-neutral, #5c5c5c) !important;
+	border-color: var(--panda-button-neutral, #5c5c5c) !important;
+	color: #fff !important;
+}

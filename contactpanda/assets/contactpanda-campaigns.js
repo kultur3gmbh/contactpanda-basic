@@ -42,9 +42,10 @@
 		var options = document.createElement('div'); options.className = 'contactpanda-searchable-options'; panel.appendChild(search); panel.appendChild(options); select.before(toggle); select.before(panel);
 		function updateToggle() { var selected = select.options[select.selectedIndex] || select.options[0]; toggleText.textContent = selected ? selected.text : '—'; }
 		function renderOptions() {
-			var query = search.value.trim().toLocaleLowerCase(), found = 0; options.replaceChildren();
+			var words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), found = 0; options.replaceChildren();
 			Array.prototype.forEach.call(select.options, function (option) {
-				if (query && option.text.toLocaleLowerCase().indexOf(query) === -1) return;
+				var label = option.text.toLocaleLowerCase();
+				if (!words.every(function (word) { return label.includes(word); })) return;
 				var button = document.createElement('button'); button.type = 'button'; button.className = 'contactpanda-searchable-option' + (option.value === select.value ? ' is-selected' : ''); button.textContent = option.text; button.dataset.value = option.value;
 				button.addEventListener('click', function () { select.value = button.dataset.value; updateToggle(); select.dispatchEvent(new Event('change', {bubbles:true})); search.value = ''; panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); }); options.appendChild(button); found += 1;
 			});
@@ -217,7 +218,7 @@
 			var toggle = picker.querySelector('.contactpanda-campaign-filter-toggle'); var panel = picker.querySelector('.contactpanda-campaign-filter-panel'); var search = picker.querySelector('.contactpanda-campaign-filter-search');
 			if (!toggle || !panel) return;
 			toggle.addEventListener('click', function () { panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true'); if (!panel.hidden && search) search.focus(); });
-			if (search) search.addEventListener('input', function () { var query = search.value.trim().toLocaleLowerCase(); panel.querySelectorAll('label').forEach(function (label) { label.hidden = !!query && label.textContent.toLocaleLowerCase().indexOf(query) === -1; }); });
+			if (search) search.addEventListener('input', function () { var words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean); panel.querySelectorAll('label').forEach(function (label) { var text = label.textContent.toLocaleLowerCase(); label.hidden = !words.every(function (word) { return text.includes(word); }); }); });
 			document.addEventListener('click', function (event) { if (!picker.contains(event.target)) { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); } });
 		});
 	}

@@ -91,12 +91,16 @@ try {
  ContactPanda_Store::contact_company_relations( 17 ); ContactPanda_Store::salutation( 2 );
  // Exercise the actual campaign render query and all recipient filter variants,
  // stopping at the result boundary before template rendering or any side effect.
- $db->stop_on = 'SELECT c.*';
- foreach ( array( array(), array( 'mailing_search' => "Quoted_%'", 'mailing_status' => 'completed', 'campaign_groups' => array( '4', '8', 'none' ), 'date_from' => '2026-01-01', 'date_to' => '2026-12-31' ) ) as $request ) {
+ $db->stop_on = 'ORDER BY c.created_at DESC';
+ foreach ( array( array(), array( 'mailing_search' => "Quoted_%' Alpine", 'mailing_status' => 'completed', 'campaign_groups' => array( '4', '8', 'none' ), 'date_from' => '2026-01-01', 'date_to' => '2026-12-31' ) ) as $request ) {
   $_GET = $request;
   try { ContactPanda_Basic_Newsletter_Campaigns::render(); throw new RuntimeException( 'Campaign query not reached.' ); } catch ( SafetyQueryReached $ok ) {}
   $call = end( $db->prepared );
   db_assert( count( array_filter( array_slice( $call[1], 0, 5 ), static function ( $v ) { return strpos( $v, 'fixture_73_cp_' ) === 0; } ) ) === 5, 'Campaign joins require five leading identifiers.' );
+  foreach ( ContactPanda_Search::words( $request['mailing_search'] ?? '' ) as $word ) {
+   $pattern = '%' . $db->esc_like( $word ) . '%';
+   db_assert( count( array_filter( $call[1], static function ( $param ) use ( $pattern ) { return $pattern === $param; } ) ) === 3, 'Each mailing search word is independently escaped and bound in all three columns.' );
+  }
  }
  $db->stop_on = 'ORDER BY status ASC,email ASC'; $db->campaign_fixture = true;
  $method = new ReflectionMethod( 'ContactPanda_Basic_Newsletter_Campaigns', 'render_recipients' );

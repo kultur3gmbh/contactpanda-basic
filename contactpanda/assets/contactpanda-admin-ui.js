@@ -592,17 +592,105 @@
 
 
 	function enhanceSearchableSelect(select) {
-		if(select.dataset.pandaSearchReady)return;select.dataset.pandaSearchReady='1';
-		var root=document.createElement('div'),button=document.createElement('button'),panel=document.createElement('div'),search=document.createElement('input'),list=document.createElement('div'),options=Array.from(select.options),active=-1,shown=[];
-		root.className='contactpanda-search-select';button.type='button';button.className='contactpanda-search-select-trigger';button.setAttribute('aria-haspopup','listbox');button.setAttribute('aria-expanded','false');panel.className='contactpanda-search-select-panel';panel.hidden=true;search.type='search';search.autocomplete='off';search.inputMode='search';search.setAttribute('form','');search.setAttribute('aria-label',select.dataset.searchLabel||'Search');search.placeholder=select.dataset.searchLabel||'Search';list.setAttribute('role','listbox');
-		function sync(){button.textContent=select.selectedOptions[0]?.textContent||'';button.disabled=select.disabled;}
-		function close(){panel.hidden=true;button.setAttribute('aria-expanded','false');active=-1;}
-		function draw(){list.replaceChildren();shown=options.filter(o=>!o.disabled&&o.textContent.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()));shown.forEach(function(o,i){var choice=document.createElement('button');choice.type='button';choice.className='button-link';choice.setAttribute('role','option');choice.setAttribute('aria-selected',String(o.selected));choice.textContent=o.textContent;choice.onclick=function(e){e.preventDefault();select.value=o.value;select.dispatchEvent(new Event('change',{bubbles:true}));close();button.focus();};list.append(choice);});active=-1;}
-		button.onclick=function(e){e.preventDefault();if(!panel.hidden){close();return;}panel.hidden=false;button.setAttribute('aria-expanded','true');search.value='';draw();search.focus();};
-		panel.onkeydown=function(e){var items=Array.from(list.children);if(e.key==='Escape'){e.preventDefault();close();button.focus();}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,Math.min(items.length-1,active+(e.key==='ArrowDown'?1:-1)));items[active]?.focus();}else if(e.key==='Enter'&&e.target===search){e.preventDefault();items[0]?.click();}};
-		search.oninput=draw;select.onchange=sync;select.hidden=true;select.after(root);root.append(button,panel);panel.append(search,list);sync();
-		document.addEventListener('pointerdown',function(e){if(!root.contains(e.target))close();});
+		if (select.dataset.pandaSearchReady || select.multiple) return;
+		select.dataset.pandaSearchReady = '1';
+		const root = document.createElement('div');
+		const button = document.createElement('button');
+		const panel = document.createElement('div');
+		const search = document.createElement('input');
+		const list = document.createElement('div');
+		const searchLabel = select.dataset.searchLabel || 'Search';
+
+		root.className = 'contactpanda-search-select';
+		button.type = 'button';
+		button.className = 'contactpanda-search-select-trigger';
+		button.setAttribute('aria-haspopup', 'listbox');
+		button.setAttribute('aria-expanded', 'false');
+		panel.className = 'contactpanda-search-select-panel';
+		panel.hidden = true;
+		search.type = 'search';
+		search.autocomplete = 'off';
+		search.inputMode = 'search';
+		search.setAttribute('form', '');
+		search.setAttribute('aria-label', searchLabel);
+		search.placeholder = searchLabel;
+		list.setAttribute('role', 'listbox');
+		list.setAttribute('aria-label', searchLabel);
+
+		function sync() {
+			button.textContent = select.selectedOptions[0]?.textContent || '';
+			button.disabled = select.disabled;
+		}
+
+		function close() {
+			panel.hidden = true;
+			button.setAttribute('aria-expanded', 'false');
+		}
+
+		function draw() {
+			const words = search.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+			list.replaceChildren();
+			Array.from(select.options).forEach(function (option) {
+				const label = option.textContent.toLocaleLowerCase();
+				if (option.disabled || option.parentElement.disabled || !words.every(word => label.includes(word))) return;
+				const choice = document.createElement('button');
+				choice.type = 'button';
+				choice.className = 'button-link';
+				choice.setAttribute('role', 'option');
+				choice.setAttribute('aria-selected', String(option.selected));
+				choice.textContent = option.textContent;
+				choice.addEventListener('click', function () {
+					select.value = option.value;
+					select.dispatchEvent(new Event('change', { bubbles: true }));
+					close();
+					button.focus();
+				});
+				list.append(choice);
+			});
+		}
+
+		button.addEventListener('click', function () {
+			if (!panel.hidden) {
+				close();
+				return;
+			}
+			panel.hidden = false;
+			button.setAttribute('aria-expanded', 'true');
+			search.value = '';
+			draw();
+			search.focus();
+		});
+		panel.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				close();
+				button.focus();
+			} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				const items = Array.from(list.children);
+				const index = items.indexOf(document.activeElement);
+				const next = event.key === 'ArrowDown' ? index + 1 : (index < 0 ? items.length - 1 : index - 1);
+				items[Math.max(0, Math.min(items.length - 1, next))]?.focus();
+			} else if (event.key === 'Enter' && event.target === search) {
+				event.preventDefault();
+				list.firstElementChild?.click();
+			}
+		});
+		search.addEventListener('input', draw);
+		select.addEventListener('change', sync);
+		select.hidden = true;
+		select.after(root);
+		root.append(button, panel);
+		panel.append(search, list);
+		sync();
+		root.addEventListener('focusout', function (event) {
+			if (event.relatedTarget && !root.contains(event.relatedTarget)) close();
+		});
+		document.addEventListener('pointerdown', function (event) {
+			if (!root.contains(event.target)) close();
+		});
 	}
+
 	function enhance(root) {
 		findAll(root,'[data-panda-tag-select]').forEach(enhanceTagSelect);
 		findAll(root,'select[data-panda-searchable]').forEach(enhanceSearchableSelect);

@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.132
+Stable tag: 0.9.133
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,11 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.133 =
+* Use Panda names for the newsletter signup and customer portal in page builders.
+* Search mailings and dropdown options using several words in any order.
+* Add a per-mailing switch for the public newsletter archive with ContactPanda Plus.
 
 = 0.9.132 =
 * Add the general newsletter signup to Avada pages with the ContactPanda Newsletter Signup element.

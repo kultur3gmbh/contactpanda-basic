@@ -7,7 +7,7 @@
 	var ServerSideRender = serverSideRender;
 
 	blocks.registerBlockType( 'contactpanda/newsletter-signup', {
-		title: i18n.__( 'Panda – Newsletter signup', 'contactpanda' ),
+		title: (window.contactpandaNewsletterBlockTitle || {}).title || 'Panda Newsletter Signup',
 		icon: 'email-alt',
 		category: 'widgets',
 		attributes: { layout: { type: 'string', default: 'compact' } },
