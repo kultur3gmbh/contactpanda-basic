@@ -11163,3 +11163,15 @@ msgstr ""
 
 msgid "No primary company"
 msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "The people list loads full contact data only for the current page and uses IDs for navigation."
+msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "The company overview shows 50 entries per page and loads linked people for that page in one query."
+msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "Company selectors load company names and IDs without fetching related records."
+msgstr ""

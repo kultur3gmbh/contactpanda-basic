@@ -98,6 +98,7 @@ final class ContactPanda_GitHub_Updater {
 			'sha256'      => $data['sha256'],
 			'asset_id'    => absint( $zip['id'] ),
 			'size'        => absint( $zip['size'] ),
+			'notes'       => sanitize_textarea_field( $release['body'] ?? '' ),
 		);
 		if ( version_compare( $version, $this->version, '>' ) ) set_site_transient( self::CACHE, $result, 30 * MINUTE_IN_SECONDS );
 		return $result;
@@ -134,7 +135,10 @@ final class ContactPanda_GitHub_Updater {
 		if ( 'plugin_information' !== $action || 'contactpanda' !== ( $args->slug ?? '' ) ) return $result;
 		$release = $this->release();
 		if ( is_wp_error( $release ) ) return $release;
-		return (object) array( 'icons' => $this->icons(), 'name' => 'ContactPanda Basic', 'slug' => 'contactpanda', 'version' => $release['version'], 'author' => 'Kultur3 GmbH', 'requires' => $release['requires'], 'requires_php' => $release['requires_php'], 'tested' => $release['tested'], 'download_link' => $this->asset_url( $release['asset_id'] ) );
+		$changelog_url = 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . $release['version'];
+		$notes = nl2br( esc_html( $release['notes'] ?? '' ) );
+		$changelog = ( $notes ? '<p>' . $notes . '</p>' : '' ) . '<p><a href="' . esc_url( $changelog_url ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></p>';
+		return (object) array( 'sections' => array( 'changelog' => $changelog ), 'icons' => $this->icons(), 'name' => 'ContactPanda Basic', 'slug' => 'contactpanda', 'version' => $release['version'], 'author' => 'Kultur3 GmbH', 'requires' => $release['requires'], 'requires_php' => $release['requires_php'], 'tested' => $release['tested'], 'download_link' => $this->asset_url( $release['asset_id'] ) );
 	}
 
 	public function download( $reply, $package, $upgrader, $extra ) {

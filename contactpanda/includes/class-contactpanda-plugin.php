@@ -2068,7 +2068,7 @@ final class ContactPanda_Plugin {
 
 	/** Explain user-relevant changes and provide a prepared feedback path. */
 	private static function render_dashboard_release_news() {
-		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Registration records company access requests without assigning rights or changing existing company records.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Manage multiple company relationships, invitations, and delegated permissions in My Account.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Copy email addresses in person views and edit contact addresses in a responsive grid.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
+		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'The people list loads full contact data only for the current page and uses IDs for navigation.', 'contactpanda' ) . '</li><li>' . esc_html__( 'The company overview shows 50 entries per page and loads linked people for that page in one query.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Company selectors load company names and IDs without fetching related records.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
 		$feedback_url = add_query_arg( array( 'page' => 'contactpanda-business-support', 'new' => 1, 'source' => 'contactpanda-dashboard', 'subject' => __( 'Feedback from ContactPanda dashboard', 'contactpanda' ) ), admin_url( 'admin.php' ) );
 		if ( ! defined( 'CONTACTPANDA_BUSINESS_VERSION' ) ) $feedback_url = apply_filters( 'contactpanda_feedback_url', 'https://pandacosmo.com/' );
 		echo '<article class="contactpanda-card contactpanda-dashboard-feedback"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><div><h2>' . esc_html__( 'Have you noticed something?', 'contactpanda' ) . '</h2><p>' . esc_html__( 'Send feedback without having to collect technical details yourself. When Support Desk is available, the current page and version are prepared automatically.', 'contactpanda' ) . '</p><a class="button" href="' . esc_url( $feedback_url ) . '">' . esc_html__( 'Send feedback', 'contactpanda' ) . '</a></div></article>';
@@ -2380,7 +2380,8 @@ final class ContactPanda_Plugin {
 			$orderby = '';
 		}
 		$limit = 50;
-		$company_map = $companies_enabled ? self::contact_company_map() : array();
+		$standalone = ContactPanda_Store::standalone();
+		$company_map = $companies_enabled && ! $standalone ? self::contact_company_map() : array();
 		$saved_selection = ContactPanda_Selections::requested();
 		$needs_complete_result = $saved_selection !== null || $segment_id || $advanced_filter || $import_run || in_array( $customer_filter, array( 'besteller', 'event-besucher' ), true ) || '' !== $orderby;
 		$order_summaries = array();
@@ -2394,8 +2395,10 @@ final class ContactPanda_Plugin {
 			// sites before the first filtered page is rendered.
 			$uses_relationship_filter = in_array( $customer_filter, array( 'besteller', 'event-besucher' ), true )
 				|| in_array( $orderby, array( 'order_count', 'order_total', 'event_count' ), true );
-			$contacts = $uses_relationship_filter && ! $segment_id && ! $advanced_filter && ! $import_run
-				? self::all_contact_identities( $search )
+			$use_identities = ! $segment_id && ! $advanced_filter && ! $import_run
+				&& ( $standalone ? ! $uses_relationship_filter : $uses_relationship_filter );
+			$contacts = $use_identities
+				? ( $standalone ? ContactPanda_Store::contact_list_matches( $search ) : self::all_contact_identities( $search ) )
 				: self::all_contacts( $search );
 			if ( $saved_selection !== null ) {
 				$membership = array_fill_keys( $saved_selection, true );
@@ -2426,6 +2429,9 @@ final class ContactPanda_Plugin {
 				$import_ids = ContactPanda_Store::import_record_ids( $import_run, 'contacts' );
 				$contacts = array_values( array_filter( $contacts, static function ( $contact ) use ( $import_ids ) { return in_array( absint( self::value( $contact, array( 'id', 'ID' ) ) ), $import_ids, true ); } ) );
 			}
+			if ( $standalone && 'company' === $orderby ) {
+				$company_map = ContactPanda_Store::people_list_companies();
+			}
 			if ( $orderby ) {
 				usort( $contacts, static function ( $left, $right ) use ( $orderby, $order, $company_map, $order_summaries, $event_summaries ) {
 					$comparison = self::compare_contacts( $left, $right, $orderby, $company_map, $order_summaries, $event_summaries );
@@ -2437,14 +2443,20 @@ final class ContactPanda_Plugin {
 			$pages = max( 1, (int) ceil( $total / $limit ) );
 			$page = min( $page, $pages );
 			$contacts = array_slice( $contacts, ( $page - 1 ) * $limit, $limit );
-			if ( $uses_relationship_filter && ! $segment_id && ! $advanced_filter && ! $import_run ) {
+			if ( $use_identities ) {
 				$contacts = self::hydrate_contact_identities( $contacts );
 			}
 		} else {
 			$result = self::contact_search( $search, $limit, ( $page - 1 ) * $limit );
 			$contacts = isset( $result['contacts'] ) && is_array( $result['contacts'] ) ? $result['contacts'] : array();
 			$total = isset( $result['total_items'] ) ? absint( $result['total_items'] ) : count( $contacts );
-			$navigation_contacts = $total > count( $contacts ) ? self::all_contacts( $search ) : $contacts;
+			$navigation_contacts = $contacts;
+			if ( $total > count( $contacts ) ) {
+				$navigation_contacts = $standalone ? ContactPanda_Store::contact_list_matches( $search, true ) : self::all_contacts( $search );
+			}
+		}
+		if ( $standalone && $companies_enabled && 'company' !== $orderby ) {
+			$company_map = ContactPanda_Store::people_list_companies( array_column( $contacts, 'id' ) );
 		}
 		if ( $orders_enabled && ! $order_summaries && $contacts ) {
 			$order_summaries = self::contact_order_summaries( $contacts );
@@ -2617,7 +2629,7 @@ final class ContactPanda_Plugin {
 			if ( ! $user_id ) return '';
 			$token = strtolower( wp_generate_password( 12, false, false ) );
 			$ids = array_values( array_filter( array_map( static function ( $contact ) {
-				return absint( self::value( $contact, array( 'id', 'ID' ) ) );
+				return is_int( $contact ) ? $contact : absint( self::value( $contact, array( 'id', 'ID' ) ) );
 			}, (array) $contacts ) ) );
 			$return_args = array( 'page' => self::people_page_slug() );
 			foreach ( (array) $args as $key => $value ) {
@@ -2661,7 +2673,7 @@ final class ContactPanda_Plugin {
 		$events = $events_enabled ? self::contact_events( $contact ) : array();
 		$broadcasts = self::contact_broadcasts( $id );
 		$companies_enabled = self::companies_available();
-		$company_map = $companies_enabled ? self::contact_company_map() : array();
+		$company_map = $companies_enabled && ! ContactPanda_Store::standalone() ? self::contact_company_map() : array();
 		$companies = isset( $company_map[ $id ] ) ? $company_map[ $id ] : array();
 		$company_names = array_values( array_filter( array_map( static function ( $company ) { return self::value( $company, array( 'name', 'company_name', 'get_name' ) ); }, $companies ) ) );
 		$company_function = self::meta( $contact, array( 'company_function', 'funktion', 'role_at_company', 'job_function' ) );
@@ -2829,7 +2841,7 @@ final class ContactPanda_Plugin {
 			echo '<div id="' . esc_attr( $add_modal_id ) . '" class="contactpanda-consent-modal contactpanda-company-relation-modal" role="dialog" aria-modal="true" aria-labelledby="' . esc_attr( $add_modal_id . '-title' ) . '" hidden><div class="contactpanda-modal-panel"><h2 id="' . esc_attr( $add_modal_id . '-title' ) . '">' . esc_html( $add_label ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="contactpanda_contact_company"><input type="hidden" name="operation" value="add"><input type="hidden" name="contact_id" value="' . esc_attr( $contact_id ) . '">';
 			wp_nonce_field( 'contactpanda_contact_company_' . $contact_id );
 			echo '<label><span>' . esc_html__( 'Company', 'contactpanda' ) . '</span><select name="company_id" data-panda-searchable data-search-label="' . esc_attr__( 'Search companies', 'contactpanda' ) . '"><option value="0">' . esc_html__( 'Select company', 'contactpanda' ) . '</option>';
-			foreach ( ContactPanda_Store::companies() as $company ) echo '<option value="' . esc_attr( $company['id'] ) . '">' . esc_html( $company['name'] ) . '</option>';
+			foreach ( ContactPanda_Store::company_list_rows( false, true ) as $company ) echo '<option value="' . esc_attr( $company['id'] ) . '">' . esc_html( $company['name'] ) . '</option>';
 			echo '</select></label><label><span>' . esc_html__( 'Or create company', 'contactpanda' ) . '</span><input name="company_name"></label><label><span>' . esc_html__( 'Position / role', 'contactpanda' ) . '</span><input name="position"></label><label><input type="checkbox" name="primary_company" value="1"> ' . esc_html__( 'Use as primary company', 'contactpanda' ) . '</label><div class="contactpanda-modal-actions"><button class="button button-primary">' . esc_html( $add_label ) . '</button><button type="button" class="button contactpanda-close-company-relation">' . esc_html__( 'Cancel', 'contactpanda' ) . '</button></div></form></div></div>';
 		}
 		echo '</div>';
@@ -2926,7 +2938,11 @@ final class ContactPanda_Plugin {
 			echo __( '<div class="notice notice-warning inline"><p><strong>Diagnostics:</strong> Not all required extensions were detected: ', 'contactpanda' ) . esc_html( implode( ', ', array_keys( $missing ) ) ) . '.</p></div>';
 		}
 
-		$companies = self::companies();
+		$standalone = ContactPanda_Store::standalone();
+		$segment_id = isset( $_GET['segment'] ) ? absint( $_GET['segment'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only saved-search filter.
+		$page = isset( $_GET['contactpanda_page'] ) ? max( 1, absint( $_GET['contactpanda_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only pagination.
+		$limit = 50;
+		$companies = $standalone ? ContactPanda_Store::company_list_rows( '' !== $search ) : self::companies();
 		$import_run = isset( $_GET['import_run'] ) ? absint( $_GET['import_run'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only import-history filter.
 		if ( $import_run ) {
 			$import_ids = ContactPanda_Store::import_record_ids( $import_run, 'companies' );
@@ -2938,9 +2954,13 @@ final class ContactPanda_Plugin {
 				return ContactPanda_Search::matches( $search, array( $haystack ) );
 			} ) );
 		}
-		$companies = apply_filters( 'contactpanda_company_records', $companies, isset( $_GET['segment'] ) ? absint( $_GET['segment'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only saved-search filter.
+		$companies = apply_filters( 'contactpanda_company_records', $companies, $segment_id );
+		$total = count( $companies );
+		$page = min( $page, max( 1, (int) ceil( $total / $limit ) ) );
+		$companies = array_slice( $companies, ( $page - 1 ) * $limit, $limit );
+		$assigned_people = $standalone ? ContactPanda_Store::company_list_people( array_column( $companies, 'id' ) ) : array();
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-		echo __( '<section class="contactpanda-card"><div class="contactpanda-toolbar"><h2>Companies overview</h2><span class="contactpanda-count">', 'contactpanda' ) . esc_html( count( $companies ) ) . __( ' entries</span></div>', 'contactpanda' );
+		echo __( '<section class="contactpanda-card"><div class="contactpanda-toolbar"><h2>Companies overview</h2><span class="contactpanda-count">', 'contactpanda' ) . esc_html( $total ) . __( ' entries</span></div>', 'contactpanda' );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 		echo '<form class="contactpanda-search contactpanda-company-search" method="get"><input type="hidden" name="page" value="contactpanda-firmen"><label class="screen-reader-text" for="contactpanda-company-search">' . esc_html__( 'Search company name', 'contactpanda' ) . '</label><input type="search" id="contactpanda-company-search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search company name', 'contactpanda' ) . '"><button type="submit" class="button panda-button-regular contactpanda-icon-button" data-contactpanda-action-mode="icon" aria-label="' . esc_attr__( 'Search', 'contactpanda' ) . '" title="' . esc_attr__( 'Search', 'contactpanda' ) . '"><span class="dashicons dashicons-search" aria-hidden="true"></span></button>';
 		if ( '' !== $search ) {
@@ -2967,7 +2987,8 @@ final class ContactPanda_Plugin {
 			$edit_url = admin_url( 'admin.php?page=contactpanda-firmen&firma=' . absint( $id ) );
 			$view_url = add_query_arg( 'ansicht', 'anzeigen', $edit_url );
 			$person_links = array();
-			foreach ( self::contacts( $company ) as $contact ) {
+			$people = $standalone ? ( $assigned_people[ $id ] ?? array() ) : self::contacts( $company );
+			foreach ( $people as $contact ) {
 				if ( is_scalar( $contact ) ) {
 					$contact = self::contact( absint( $contact ) );
 				}
@@ -2998,7 +3019,15 @@ final class ContactPanda_Plugin {
 			echo '</div></td>';
 			echo '</tr>';
 		}
-		echo '</tbody></table></section>';
+		echo '</tbody></table>';
+		$list_url = add_query_arg( array_filter( array(
+			'page' => 'contactpanda-firmen',
+			's' => $search,
+			'segment' => $segment_id,
+			'import_run' => $import_run,
+		), static function ( $value ) { return '' !== $value && 0 !== $value; } ), admin_url( 'admin.php' ) );
+		ContactPanda_Pagination::render( $page, $total, $limit, $list_url, 'contactpanda_page' );
+		echo '</section>';
 		self::render_new_company_modal();
 	}
 
@@ -4570,7 +4599,10 @@ final class ContactPanda_Plugin {
 	}
 
 	private static function render_new_person_modal() {
-		$companies = self::companies_available() ? self::companies() : array();
+		$companies = array();
+		if ( self::companies_available() ) {
+			$companies = ContactPanda_Store::standalone() ? ContactPanda_Store::company_list_rows( false, true ) : self::companies();
+		}
 		echo '<div class="contactpanda-consent-modal contactpanda-new-person-modal" hidden><div class="contactpanda-modal-panel" role="dialog" aria-modal="true" aria-labelledby="contactpanda-new-person-title">';
 		echo '<h2 id="contactpanda-new-person-title">' . esc_html__( 'Create new person', 'contactpanda' ) . '</h2><p>' . esc_html__( 'The person is created in the selected data source with the marketing status “Unconfirmed”.', 'contactpanda' ) . '</p>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.

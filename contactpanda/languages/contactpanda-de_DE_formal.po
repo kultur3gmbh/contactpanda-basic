@@ -10138,3 +10138,15 @@ msgstr "E-Mail-Adressen in Personenansichten kopieren und Kontaktadressen in üb
 
 msgid "No primary company"
 msgstr "Keine Hauptfirma"
+
+#: includes/class-contactpanda-plugin.php
+msgid "The people list loads full contact data only for the current page and uses IDs for navigation."
+msgstr "Die Personenliste lädt vollständige Kontaktdaten nur für die aktuelle Seite und verwendet für die Navigation die Datensatz-IDs."
+
+#: includes/class-contactpanda-plugin.php
+msgid "The company overview shows 50 entries per page and loads linked people for that page in one query."
+msgstr "Die Firmenübersicht zeigt 50 Einträge pro Seite und lädt die zugeordneten Personen dieser Seite in einer gemeinsamen Abfrage."
+
+#: includes/class-contactpanda-plugin.php
+msgid "Company selectors load company names and IDs without fetching related records."
+msgstr "Die Firmenauswahl lädt Firmennamen und IDs, ohne die verknüpften Datensätze abzurufen."

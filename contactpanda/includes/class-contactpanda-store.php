@@ -95,9 +95,21 @@ final class ContactPanda_Store {
 		$params = array_merge( $params, $arguments );
 		$count_sql = "SELECT COUNT(*) FROM %i c WHERE {$where}";
 		$total = (int) $wpdb->get_var( $wpdb->prepare( $count_sql, $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately. Only fixed SQL clauses/generated placeholder lists are concatenated; the complete query is passed to wpdb::prepare with identifier and scalar arguments in SQL order. No request value is concatenated.
-		$sql = "SELECT * FROM %i c WHERE {$where} ORDER BY last_name ASC, first_name ASC LIMIT %d OFFSET %d";
+		$sql = "SELECT * FROM %i c WHERE {$where} ORDER BY c.last_name ASC, c.first_name ASC, c.id ASC LIMIT %d OFFSET %d";
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, array( absint( $limit ), absint( $offset ) ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately. Only fixed SQL clauses/generated placeholder lists are concatenated; the complete query is passed to wpdb::prepare with identifier and scalar arguments in SQL order. No request value is concatenated.
 		return array( 'contacts' => array_map( array( __CLASS__, 'hydrate_contact' ), (array) $rows ), 'total_items' => $total );
+	}
+
+	/** Keep list navigation and relationship sorting independent of contact metadata and tags. */
+	public static function contact_list_matches( $search, $ids_only = false ) {
+		global $wpdb;
+		list( $predicate, $arguments ) = ContactPanda_Search::predicate( $search );
+		$columns = $ids_only ? 'c.id' : 'c.id, c.first_name, c.last_name, c.email, c.wp_user_id AS user_id';
+		$sql = "SELECT {$columns} FROM %i c WHERE c.deleted_at IS NULL{$predicate} ORDER BY c.last_name ASC, c.first_name ASC, c.id ASC";
+		$params = array_merge( array( ContactPanda_Schema::table_names()['contacts'] ), $arguments );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Fixed projection and the same prepared search predicate as search_contacts().
+		return $ids_only ? array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( $sql, $params ) ) ) : (array) $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+		// phpcs:enable
 	}
 
 	public static function contact( $id, $include_deleted = false ) {
@@ -351,6 +363,62 @@ final class ContactPanda_Store {
 		$table = ContactPanda_Schema::table_names()['companies'];
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE deleted_at IS NULL ORDER BY name ASC LIMIT 1000", $table ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 		return array_map( array( __CLASS__, 'hydrate_company' ), (array) $rows );
+	}
+
+	/** Company overview fields and the name/ID choices used when creating a person. */
+	public static function company_list_rows( $with_search_metadata = false, $names_only = false ) {
+		global $wpdb;
+		$tables = ContactPanda_Schema::table_names();
+		$columns = $names_only ? 'id, name' : 'id, name, email, website, phone_number AS phone, city, country';
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT {$columns} FROM %i WHERE deleted_at IS NULL ORDER BY name ASC, id ASC", $tables['companies'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed column lists on a ContactPanda table.
+		if ( $with_search_metadata && $rows ) {
+			$metadata = array();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Read company custom field values once for text search.
+			$values = $wpdb->get_results( $wpdb->prepare( "SELECT m.company_id, m.meta_key, m.meta_value FROM %i m INNER JOIN %i c ON c.id = m.company_id WHERE c.deleted_at IS NULL AND m.meta_key LIKE %s", $tables['companymeta'], $tables['companies'], $wpdb->esc_like( ContactPanda_Custom_Fields::PREFIX ) . '%' ), ARRAY_A );
+			foreach ( (array) $values as $value ) {
+				$metadata[ $value['company_id'] ][ $value['meta_key'] ] = maybe_unserialize( $value['meta_value'] );
+			}
+			foreach ( $rows as &$row ) {
+				$row['meta'] = $metadata[ $row['id'] ] ?? array();
+			}
+			unset( $row );
+		}
+		return $rows;
+	}
+
+	/** Read only the relationships and person labels needed on the current company page. */
+	public static function company_list_people( $company_ids ) {
+		if ( ! $company_ids ) return array();
+		global $wpdb;
+		$tables = ContactPanda_Schema::table_names();
+		$placeholders = implode( ', ', array_fill( 0, count( $company_ids ), '%d' ) );
+		$sql = "SELECT r.company_id, c.id, c.first_name, c.last_name, c.email FROM %i r INNER JOIN %i c ON c.id = r.contact_id WHERE c.deleted_at IS NULL AND r.company_id IN ({$placeholders}) ORDER BY r.is_primary DESC, r.id ASC";
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $tables['company_contacts'], $tables['contacts'] ), $company_ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Prepared IDs and fixed clauses for the visible company rows.
+		$people = array();
+		foreach ( (array) $rows as $row ) {
+			$people[ $row['company_id'] ][] = $row;
+		}
+		return $people;
+	}
+
+	/** Read company labels for person rows without loading all the other people at those companies. */
+	public static function people_list_companies( $contact_ids = null ) {
+		if ( array() === $contact_ids ) return array();
+		global $wpdb;
+		$tables = ContactPanda_Schema::table_names();
+		$sql = "SELECT r.contact_id, c.id, c.name, r.position AS relationship_position, r.is_primary_company FROM %i r INNER JOIN %i c ON c.id = r.company_id WHERE c.deleted_at IS NULL";
+		$params = array( $tables['company_contacts'], $tables['companies'] );
+		if ( null !== $contact_ids ) {
+			$sql .= ' AND r.contact_id IN (' . implode( ', ', array_fill( 0, count( $contact_ids ), '%d' ) ) . ')';
+			$params = array_merge( $params, $contact_ids );
+		}
+		$sql .= ' ORDER BY r.is_primary_company DESC, r.id ASC';
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Prepared IDs and fixed clauses on owned tables.
+		$companies = array();
+		foreach ( (array) $rows as $row ) {
+			$companies[ $row['contact_id'] ][] = $row;
+		}
+		return $companies;
 	}
 
 	public static function company( $id ) {
