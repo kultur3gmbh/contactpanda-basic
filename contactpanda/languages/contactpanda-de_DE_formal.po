@@ -10150,3 +10150,35 @@ msgstr "Die Firmenübersicht zeigt 50 Einträge pro Seite und lädt die zugeordn
 #: includes/class-contactpanda-plugin.php
 msgid "Company selectors load company names and IDs without fetching related records."
 msgstr "Die Firmenauswahl lädt Firmennamen und IDs, ohne die verknüpften Datensätze abzurufen."
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "ContactPanda Newsletter Signup"
+msgstr "ContactPanda Newsletter-Anmeldung"
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Wide (fields side by side)"
+msgstr "Breit (Felder nebeneinander)"
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Tall (fields stacked)"
+msgstr "Hoch (Felder untereinander)"
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Element Visibility"
+msgstr "Sichtbarkeit des Elements"
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Choose which screen sizes display the signup form."
+msgstr "Wählen Sie, bei welchen Bildschirmgrößen die Anmeldung angezeigt wird."
+
+#: includes/class-contactpanda-plugin.php
+msgid "Add the general newsletter signup to Avada pages with the ContactPanda Newsletter Signup element."
+msgstr "Die allgemeine Newsletter-Anmeldung lässt sich als ContactPanda-Element in Avada-Seiten einfügen."
+
+#: includes/class-contactpanda-plugin.php
+msgid "Choose which screen sizes display each element and arrange the fields side by side or stacked."
+msgstr "Je Element lassen sich die sichtbaren Bildschirmgrößen sowie Felder nebeneinander oder untereinander einstellen."
+
+#: includes/class-contactpanda-plugin.php
+msgid "The element uses the existing signup form, consent settings, and confirmation email."
+msgstr "Das Element verwendet das bestehende Anmeldeformular mit Einwilligung und Bestätigungsmail."

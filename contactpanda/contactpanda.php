@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ContactPanda Basic
  * Description: Free contact and company management for WordPress with newsletters, WooCommerce, and a migration assistant for existing CRM data.
- * Version: 0.9.131
+ * Version: 0.9.132
  * Author: Kultur3 GmbH
  * License: GPLv3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'CONTACTPANDA_VERSION', '0.9.131' );
+define( 'CONTACTPANDA_VERSION', '0.9.132' );
 // Keep browser caches independent from the public plugin version so that
 // corrected admin interactions are loaded even for same-version test builds.
 define( 'CONTACTPANDA_ASSET_VERSION', CONTACTPANDA_VERSION . '-20261128-1' );
@@ -132,6 +132,7 @@ function contactpanda_autoload( $class ) {
 		'ContactPanda_Trash' => 'class-contactpanda-trash.php', 'ContactPanda_Data_Tools' => 'class-contactpanda-data-tools.php',
 		'ContactPanda_Custom_Fields' => 'class-contactpanda-custom-fields.php', 'ContactPanda_Events' => 'class-contactpanda-events.php',
 		'ContactPanda_Registration' => 'class-contactpanda-registration.php', 'ContactPanda_Identity' => 'class-contactpanda-identity.php',
+		'ContactPanda_Avada_Newsletter' => 'class-contactpanda-avada-newsletter.php',
 		'ContactPanda_Checkout_Account' => 'class-contactpanda-checkout-account.php',
 		'ContactPanda_WordPress_Accounts' => 'class-contactpanda-wordpress-accounts.php',
 		'ContactPanda_Selections' => 'class-contactpanda-selections.php',
@@ -143,6 +144,8 @@ function contactpanda_autoload( $class ) {
 	if ( isset( $map[ $class ] ) ) require_once CONTACTPANDA_PATH . 'includes/' . $map[ $class ];
 }
 spl_autoload_register( 'contactpanda_autoload' );
+add_shortcode( 'contactpanda_avada_newsletter', array( 'ContactPanda_Avada_Newsletter', 'shortcode' ) );
+add_action( 'fusion_builder_before_init', array( 'ContactPanda_Avada_Newsletter', 'register' ) );
 // This narrow compatibility hook must also run outside ContactPanda admin pages.
 add_action( 'parse_query', array( 'ContactPanda_Events', 'prepare_admin_search' ), 0 );
 add_filter( 'acfbs_search_is_available', array( 'ContactPanda_Events', 'allow_extended_admin_search' ), 100, 2 );

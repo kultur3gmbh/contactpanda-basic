@@ -144,6 +144,42 @@
 .contactpanda-newsletter-signup .contactpanda-newsletter-fields input:not([type=checkbox]):not([type=radio]),
 .contactpanda-newsletter-signup .contactpanda-newsletter-fields select{box-sizing:border-box;height:48px;min-height:48px;max-height:48px;padding:8px 12px;line-height:normal;margin:0;width:100%}
 
+.contactpanda-avada-newsletter {
+	width: 100%;
+	min-width: 0;
+}
+
+.contactpanda-avada-newsletter--stacked .contactpanda-newsletter-signup .contactpanda-newsletter-fields {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.contactpanda-avada-newsletter--stacked .contactpanda-newsletter-consent-row {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.contactpanda-avada-newsletter--stacked .contactpanda-newsletter-consent-row .contactpanda-form-check {
+	flex: none;
+}
+
+/* Apply the element layout to a Plus form when it is selected for general signup. */
+.contactpanda-avada-newsletter--stacked .contactpanda-plus-form .contactpanda-form-grid > * {
+	grid-column: 1 / -1;
+}
+
+.contactpanda-avada-newsletter--wide .contactpanda-plus-form .contactpanda-form-grid {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.contactpanda-avada-newsletter--wide .contactpanda-plus-form .contactpanda-form-grid > * {
+	flex: 0 1 100%;
+}
+
+.contactpanda-avada-newsletter--wide .contactpanda-plus-form .contactpanda-form-grid > .contactpanda-form-control:not(:has(> textarea)) {
+	flex: 1 1 180px;
+}
+
 .contactpanda-detail-wrap :is(aside,.contactpanda-card,.contactpanda-channel-editor,.contactpanda-contact-channel){min-width:0;max-width:100%;box-sizing:border-box}
 .contactpanda-detail-wrap aside :is(input,select,textarea){width:100%;min-width:0;box-sizing:border-box}
 .contactpanda-detail-wrap aside :is(.contactpanda-row-actions,.contactpanda-channel-actions){display:flex;flex-wrap:wrap;gap:8px}

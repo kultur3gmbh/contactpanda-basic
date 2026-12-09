@@ -11175,3 +11175,35 @@ msgstr ""
 #: includes/class-contactpanda-plugin.php
 msgid "Company selectors load company names and IDs without fetching related records."
 msgstr ""
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "ContactPanda Newsletter Signup"
+msgstr ""
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Wide (fields side by side)"
+msgstr ""
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Tall (fields stacked)"
+msgstr ""
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Element Visibility"
+msgstr ""
+
+#: includes/class-contactpanda-avada-newsletter.php
+msgid "Choose which screen sizes display the signup form."
+msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "Add the general newsletter signup to Avada pages with the ContactPanda Newsletter Signup element."
+msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "Choose which screen sizes display each element and arrange the fields side by side or stacked."
+msgstr ""
+
+#: includes/class-contactpanda-plugin.php
+msgid "The element uses the existing signup form, consent settings, and confirmation email."
+msgstr ""

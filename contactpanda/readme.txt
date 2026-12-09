@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.131
+Stable tag: 0.9.132
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,11 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.132 =
+* Add the general newsletter signup to Avada pages with the ContactPanda Newsletter Signup element.
+* Choose which screen sizes display each element and arrange the fields side by side or stacked.
+* The element uses the existing signup form, consent settings, and confirmation email.
 
 = 0.9.131 =
 * The people list loads full contact data only for the current page and uses IDs for navigation.

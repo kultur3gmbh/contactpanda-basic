@@ -1962,7 +1962,11 @@ The link is valid for 24 hours.',
 		wp_enqueue_style( 'contactpanda-registration', CONTACTPANDA_URL . 'assets/contactpanda-registration.css', array(), CONTACTPANDA_ASSET_VERSION );
 		wp_enqueue_script( 'panda-theme-buttons', CONTACTPANDA_URL . 'assets/panda-theme-buttons.js', array(), CONTACTPANDA_ASSET_VERSION, true );
 		wp_enqueue_style( 'dashicons' );
-		$notice = self::consume_notice();
+		// Different screen sizes may use separate instances of the same signup.
+		static $notice = null;
+		if ( null === $notice ) {
+			$notice = self::consume_notice();
+		}
 		ob_start();
 		if ( $notice ) {
 			echo self::render_front_notice( $notice ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper returns escaped markup.
