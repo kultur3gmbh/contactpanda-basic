@@ -11,7 +11,9 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 31 );
 		add_action( 'admin_post_contactpanda_save_campaign', array( __CLASS__, 'save' ) );
 		add_action( 'admin_post_contactpanda_campaign_action', array( __CLASS__, 'campaign_action' ) );
+		add_action( 'admin_post_contactpanda_cancel_mailing', array( __CLASS__, 'cancel_mailing' ) );
 		add_action( 'admin_post_contactpanda_archive_mailing', array( 'ContactPanda_Newsletter_Archive', 'save' ) );
+		add_action( 'wp_ajax_contactpanda_archive_mailing', array( 'ContactPanda_Newsletter_Archive', 'save_ajax' ) );
 		add_action( self::CRON_HOOK, array( __CLASS__, 'process_queue' ), 10, 1 );
 		add_action( 'admin_post_contactpanda_newsletter_unsubscribe', array( __CLASS__, 'unsubscribe' ) );
 		add_action( 'admin_post_nopriv_contactpanda_newsletter_unsubscribe', array( __CLASS__, 'unsubscribe' ) );
@@ -174,7 +176,9 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 			}
 			if ( ! $imported && 'completed' === $campaign['status'] ) $actions .= '<span class="button contactpanda-mailing-state contactpanda-mailing-completed">' . esc_html__( 'Completed', 'contactpanda' ) . '</span>';
 			if ( ! $imported && 'cancelled' === $campaign['status'] ) $actions .= '<span class="button contactpanda-mailing-state contactpanda-mailing-cancelled">' . esc_html__( 'Cancelled', 'contactpanda' ) . '</span>';
-			if ( ! $imported && ! in_array( $campaign['status'], array( 'completed', 'cancelled' ), true ) ) $actions .= self::action_link( $campaign['id'], 'cancel', __( 'Cancel', 'contactpanda' ), 'button contactpanda-cancel-mailing' );
+			if ( ! $imported && ! in_array( $campaign['status'], array( 'completed', 'cancelled' ), true ) ) {
+				$actions .= self::cancel_form( $campaign['id'] );
+			}
 			/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
 			$recipient_summary = '<span data-contactpanda-mailing-total>' . esc_html( sprintf( __( '%d selected', 'contactpanda' ), absint( $campaign['total_recipients'] ) ) ) . '</span><span data-contactpanda-mailing-sent>' . esc_html( sprintf( __( '%d sent', 'contactpanda' ), absint( $campaign['sent_count'] ) ) ) . '</span><span data-contactpanda-mailing-failed>' . esc_html( sprintf( __( '%d failed', 'contactpanda' ), absint( $campaign['failed_count'] ) ) ) . '</span><span data-contactpanda-mailing-bounced>' . esc_html( sprintf( __( '%d bounces', 'contactpanda' ), absint( $campaign['bounced_count'] ?? 0 ) ) ) . '</span>';
 			if ( ! empty( $campaign['scheduled_at'] ) ) {
@@ -229,10 +233,10 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 			echo '<div class="contactpanda-newsletter-preview-stage"><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" style="width:100%;min-height:680px;border:1px solid #dcdcde;background:#fff" title="' . esc_attr__( 'Imported broadcast preview', 'contactpanda' ) . '" srcdoc="' . esc_attr( $campaign['archived_html'] ) . '"></iframe></div></section>';
 			return;
 		}
-		$aggregate = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) total, SUM(sent_at IS NOT NULL) sent, SUM(status='failed') failed, SUM(status='skipped') skipped FROM %i WHERE campaign_id=%d", $t['recipients'], $campaign_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
+		$aggregate = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) total, SUM(sent_at IS NOT NULL) sent, SUM(status='failed') failed, SUM(status='skipped') skipped, SUM(reason='unsubscribed') unsubscribed FROM %i WHERE campaign_id=%d", $t['recipients'], $campaign_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 		$total = absint( $aggregate['total'] ?? 0 ); $sent = absint( $aggregate['sent'] ?? 0 ); $failed = absint( $aggregate['failed'] ?? 0 ); $skipped = absint( $aggregate['skipped'] ?? 0 );
 		$filter = sanitize_key( wp_unslash( $_GET['recipient_filter'] ?? 'all' ) ); $search = sanitize_text_field( wp_unslash( $_GET['recipient_search'] ?? '' ) ); $page = max( 1, absint( $_GET['recipient_page'] ?? 1 ) ); $per_page = in_array( absint( $_GET['recipient_per_page'] ?? 50 ), array( 25, 50, 100 ), true ) ? absint( $_GET['recipient_per_page'] ?? 50 ) : 50; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only recipient filtering and pagination, reached through the capability-checked campaign page; all query values are sanitized and bound.
-		$conditions = array( 'campaign_id=%d' ); $values = array( $campaign_id ); $filter_sql = array( 'opened' => 'opened_at IS NOT NULL', 'clicked' => 'clicked_at IS NOT NULL', 'sent' => 'sent_at IS NOT NULL', 'failed' => "status='failed'", 'skipped' => "status='skipped'" );
+		$conditions = array( 'campaign_id=%d' ); $values = array( $campaign_id ); $filter_sql = array( 'opened' => 'opened_at IS NOT NULL', 'clicked' => 'clicked_at IS NOT NULL', 'sent' => 'sent_at IS NOT NULL', 'failed' => "status='failed'", 'skipped' => "status='skipped'", 'unsubscribed' => "reason='unsubscribed'" );
 		if ( isset( $filter_sql[ $filter ] ) ) $conditions[] = $filter_sql[ $filter ];
 		if ( '' !== $search ) { $conditions[] = '(first_name LIKE %s OR last_name LIKE %s OR email LIKE %s)'; $like = '%' . $wpdb->esc_like( $search ) . '%'; array_push( $values, $like, $like, $like ); }
 		$where = implode( ' AND ', $conditions );
@@ -240,13 +244,13 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 		$pages = max( 1, (int) ceil( $filtered_total / $per_page ) ); $page = min( $page, $pages ); $offset = ( $page - 1 ) * $per_page; $row_values = array_merge( $values, array( $per_page, $offset ) );
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY status ASC,email ASC LIMIT %d OFFSET %d", array_merge( array( $t['recipients'] ), $row_values ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately. Only fixed SQL clauses/generated placeholder lists are concatenated; the complete query is passed to wpdb::prepare with identifier and scalar arguments in SQL order. No request value is concatenated. The argument array contains table, campaign, optional bound filter values, then limit/offset; its length matches the generated WHERE placeholder count (covered by SQL safety tests).
 		echo '<div class="contactpanda-mailing-report">';
-		$metrics = array( 'all' => array( __( 'Recipients', 'contactpanda' ), $total ), 'sent' => array( __( 'Sent', 'contactpanda' ), $sent ), 'failed' => array( __( 'Failed', 'contactpanda' ), $failed ), 'skipped' => array( __( 'Skipped', 'contactpanda' ), $skipped ) );
+		$metrics = array( 'all' => array( __( 'Recipients', 'contactpanda' ), $total ), 'sent' => array( __( 'Sent', 'contactpanda' ), $sent ), 'failed' => array( __( 'Failed', 'contactpanda' ), $failed ), 'skipped' => array( __( 'Skipped', 'contactpanda' ), $skipped ), 'unsubscribed' => array( __( 'Unsubscribes', 'contactpanda' ), absint( $aggregate['unsubscribed'] ?? 0 ) ) );
 		foreach ( $metrics as $metric_filter => $metric ) {
 			$url = add_query_arg( array( 'page' => 'contactpanda-campaigns', 'campaign_id' => $campaign_id, 'recipient_filter' => $metric_filter ), admin_url( 'admin.php' ) );
 			echo '<a class="contactpanda-card' . ( $filter === $metric_filter ? ' is-active' : '' ) . '" href="' . esc_url( $url ) . '"><strong>' . esc_html( $metric[0] ) . '</strong><p>' . esc_html( number_format_i18n( $metric[1] ) ) . '</p></a>';
 		}
 		echo '</div>';
-		$reasons = array( 'consent_missing' => __( 'Consent missing', 'contactpanda' ), 'protected_optout' => __( 'Unsubscribed, blocked or undeliverable', 'contactpanda' ), 'suppressed' => __( 'Globally suppressed', 'contactpanda' ), 'invalid_email' => __( 'Invalid email address', 'contactpanda' ), 'contact_missing' => __( 'Contact no longer exists', 'contactpanda' ), 'customer_missing' => __( 'Customer account no longer exists', 'contactpanda' ), 'wp_mail_failed' => __( 'Mail delivery failed', 'contactpanda' ) );
+		$reasons = array( 'unsubscribed' => __( 'Unsubscribed', 'contactpanda' ), 'consent_missing' => __( 'Consent missing', 'contactpanda' ), 'protected_optout' => __( 'Unsubscribed, blocked or undeliverable', 'contactpanda' ), 'suppressed' => __( 'Globally suppressed', 'contactpanda' ), 'invalid_email' => __( 'Invalid email address', 'contactpanda' ), 'contact_missing' => __( 'Contact no longer exists', 'contactpanda' ), 'customer_missing' => __( 'Customer account no longer exists', 'contactpanda' ), 'wp_mail_failed' => __( 'Mail delivery failed', 'contactpanda' ) );
 		if ( ! empty( $campaign['ignore_marketing_consent'] ) ) {
 			$user = get_userdata( absint( $campaign['consent_override_user_id'] ) );
 			$reason = self::override_reason_label( $campaign['consent_override_reason'] );
@@ -259,6 +263,7 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 		}
 		/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
 		echo '<h3>' . esc_html__( 'Recipient check', 'contactpanda' ) . '</h3><form method="get" class="contactpanda-recipient-filter"><input type="hidden" name="page" value="contactpanda-campaigns"><input type="hidden" name="campaign_id" value="' . esc_attr( $campaign_id ) . '"><input type="hidden" name="recipient_filter" value="' . esc_attr( $filter ) . '"><input type="search" name="recipient_search" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search recipients', 'contactpanda' ) . '"><select name="recipient_per_page"><option' . selected( 25, $per_page, false ) . '>25</option><option' . selected( 50, $per_page, false ) . '>50</option><option' . selected( 100, $per_page, false ) . '>100</option></select><button class="button">' . esc_html__( 'Search', 'contactpanda' ) . '</button></form><p>' . esc_html( sprintf( __( 'Showing %1$d–%2$d of %3$d recipients.', 'contactpanda' ), $filtered_total ? $offset + 1 : 0, min( $offset + $per_page, $filtered_total ), $filtered_total ) ) . '</p><table class="widefat striped"><thead><tr><th>' . esc_html__( 'Recipient', 'contactpanda' ) . '</th><th>' . esc_html__( 'Status', 'contactpanda' ) . '</th><th>' . esc_html__( 'Interactions', 'contactpanda' ) . '</th><th>' . esc_html__( 'Sent at', 'contactpanda' ) . '</th><th>' . esc_html__( 'Reason', 'contactpanda' ) . '</th></tr></thead><tbody>';
+		$clicked_links = self::clicked_links_for_page( $rows );
 		foreach ( $rows as $row ) {
 			$name = trim( $row['first_name'] . ' ' . $row['last_name'] ); $person_url = admin_url( 'admin.php?page=contactpanda-people&person=' . absint( $row['contact_id'] ) );
 			$format_time = static function ( $value ) { return $value ? mysql2date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $value ) : '—'; };
@@ -268,12 +273,63 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 			elseif ( ! empty( $row['opened_at'] ) ) $interaction = '<span class="contactpanda-interaction contactpanda-interaction--opened">' . esc_html__( 'Opened', 'contactpanda' ) . '</span>';
 			elseif ( ! empty( $row['sent_at'] ) ) $interaction = '<span class="contactpanda-interaction contactpanda-interaction--delivered">' . esc_html__( 'Delivered', 'contactpanda' ) . '</span>';
 			else $interaction = '<span class="contactpanda-interaction contactpanda-interaction--prepared">' . esc_html__( 'Prepared', 'contactpanda' ) . '</span>';
+			if ( 'unsubscribed' === $row['reason'] ) {
+				$interaction .= ' <span class="contactpanda-interaction contactpanda-interaction--unsubscribed">' . esc_html__( 'Unsubscribed', 'contactpanda' ) . '</span>';
+			}
+			if ( ! empty( $row['clicked_at'] ) ) {
+				$links = $clicked_links[ $row['id'] ] ?? array();
+				if ( $links ) {
+					$interaction .= '<ul class="contactpanda-clicked-links">';
+					foreach ( $links as $url ) {
+						$interaction .= '<li><a href="' . esc_url( $url, array( 'http', 'https' ) ) . '" rel="noreferrer">' . esc_html( $url ) . '</a></li>';
+					}
+					$interaction .= '</ul>';
+				} else {
+					$interaction .= '<small class="contactpanda-clicked-links">' . esc_html__( 'Link not recorded', 'contactpanda' ) . '</small>';
+				}
+			}
 			echo '<tr><td><a href="' . esc_url( $person_url ) . '">' . esc_html( $name ?: $row['email'] ) . '</a><br><small>' . esc_html( $row['email'] ) . '</small></td><td>' . esc_html( $status_label ) . '</td><td>' . wp_kses_post( $interaction ) . '</td><td>' . esc_html( $format_time( $row['sent_at'] ?? '' ) ) . '</td><td>' . esc_html( $reasons[ $row['reason'] ] ?? $row['reason'] ) . '</td></tr>';
 		}
-		if ( ! $rows ) { echo '<tr><td colspan="5">' . esc_html__( 'No recipients have been prepared yet.', 'contactpanda' ) . '</td></tr>'; }
+		if ( ! $rows ) { echo '<tr><td colspan="5">' . esc_html( 'all' === $filter && '' === $search ? __( 'No recipients have been prepared yet.', 'contactpanda' ) : __( 'No recipients match this filter.', 'contactpanda' ) ) . '</td></tr>'; }
 		echo '</tbody></table>';
 		ContactPanda_Pagination::render( $page, $pages, 1, remove_query_arg( 'recipient_page' ), 'recipient_page' );
 		echo '</section>';
+	}
+
+	public static function is_private_link( $url ) {
+		$url = rawurldecode( html_entity_decode( $url, ENT_QUOTES, 'UTF-8' ) );
+		return (bool) preg_match( '~contactpanda_newsletter_(?:open|click|unsubscribe)|contactpanda_(?:newsletter_manage|newsletter_verify)|[?&#](?:token|signature|nonce|_wpnonce|email|recipient|recipient_id)=~i', $url );
+	}
+
+	/** Record a destination only after Plus has verified the link signature. */
+	public static function record_clicked_link( $recipient_id, $url, $clicked_at ) {
+		global $wpdb;
+		$url = esc_url_raw( $url, array( 'http', 'https' ) );
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['host'] ) || isset( $parts['user'] ) || strlen( $url ) > 4096 || self::is_private_link( $url ) ) {
+			return;
+		}
+		$table = ContactPanda_Newsletter_Schema::table_names()['clicked_links'];
+		// Concurrent clicks on the same link keep one row and preserve the first click.
+		$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (recipient_id, link_hash, link_url, first_clicked_at) VALUES (%d, %s, %s, %s) ON DUPLICATE KEY UPDATE first_clicked_at = LEAST(first_clicked_at, VALUES(first_clicked_at))', $table, absint( $recipient_id ), hash( 'sha256', $url ), $url, $clicked_at ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bound data in an owned newsletter table.
+	}
+
+	private static function clicked_links_for_page( array $rows ) {
+		global $wpdb;
+		$ids = array_column( array_filter( $rows, static function ( $row ) { return ! empty( $row['clicked_at'] ); } ), 'id' );
+		if ( ! $ids ) {
+			return array();
+		}
+		$table = ContactPanda_Newsletter_Schema::table_names()['clicked_links'];
+		$formats = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$links = $wpdb->get_results( $wpdb->prepare( "SELECT recipient_id, link_url FROM %i WHERE recipient_id IN ($formats) ORDER BY first_clicked_at, link_hash", array_merge( array( $table ), $ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The interpolated string consists only of numbered-slot placeholders for the current page; all values are bound.
+		$by_recipient = array();
+		foreach ( (array) $links as $link ) {
+			if ( ! self::is_private_link( $link['link_url'] ) ) {
+				$by_recipient[ $link['recipient_id'] ][] = $link['link_url'];
+			}
+		}
+		return $by_recipient;
 	}
 
 	private static function render_form( $campaign = false ) {
@@ -405,7 +461,12 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 	}
 
 	public static function campaign_action() {
-		check_admin_referer( self::admin_nonce_action( 'contactpanda_campaign_action' ) ); global $wpdb; $t = ContactPanda_Newsletter_Schema::table_names(); $id = absint( $_GET['campaign_id'] ?? 0 ); $command = sanitize_key( wp_unslash( $_GET['command'] ?? '' ) ); $campaign = self::campaign( $id );
+		global $wpdb;
+		check_admin_referer( self::admin_nonce_action( 'contactpanda_campaign_action' ) );
+		$t = ContactPanda_Newsletter_Schema::table_names();
+		$id = absint( $_GET['campaign_id'] ?? 0 );
+		$command = sanitize_key( wp_unslash( $_GET['command'] ?? '' ) );
+		$campaign = self::campaign( $id );
 		if ( ! $campaign ) { wp_die( esc_html__( 'Campaign not found.', 'contactpanda' ) ); }
 		if ( 'imported' === $campaign['status'] ) { wp_die( esc_html__( 'Imported broadcasts are read-only archives.', 'contactpanda' ) ); }
 		if ( 'start' === $command ) {
@@ -414,8 +475,20 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 			$timestamp = $campaign['scheduled_at'] ? get_gmt_from_date( $campaign['scheduled_at'], 'U' ) : time(); $status = $timestamp > time() ? 'scheduled' : 'queued';
 			$wpdb->update( $t['campaigns'], array( 'status' => $status, 'started_at' => current_time( 'mysql' ), 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $id ) ); self::schedule( $id, max( time() + 2, $timestamp ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 		} elseif ( 'pause' === $command ) { $wpdb->update( $t['campaigns'], array( 'status' => 'paused', 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $id ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
-		elseif ( 'cancel' === $command ) { $wpdb->update( $t['campaigns'], array( 'status' => 'cancelled', 'updated_at' => current_time( 'mysql' ) ), array( 'id' => $id ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda tables have no WordPress object API; this repository method uses wpdb CRUD escaping or prepared identifiers/values, with authorization enforced at its entry points. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
 		wp_safe_redirect( admin_url( 'admin.php?page=contactpanda-campaigns' ) ); exit;
+	}
+
+	public static function cancel_mailing() {
+		global $wpdb;
+		$id = absint( $_POST['campaign_id'] ?? 0 );
+		check_admin_referer( self::admin_nonce_action( 'contactpanda_cancel_mailing_' . $id ) );
+		if ( ! $id ) {
+			wp_die( esc_html__( 'Campaign not found.', 'contactpanda' ), '', array( 'response' => 404 ) );
+		}
+		$table = ContactPanda_Newsletter_Schema::table_names()['campaigns'];
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'cancelled', updated_at = %s WHERE id = %d AND status NOT IN ('completed','cancelled','imported')", $table, current_time( 'mysql' ), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Preserve a completion that occurred during cancellation.
+		wp_safe_redirect( wp_get_referer() ?: admin_url( 'admin.php?page=contactpanda-campaigns' ) );
+		exit;
 	}
 
 	public static function process_queue( $campaign_id ) {
@@ -664,6 +737,15 @@ final class ContactPanda_Basic_Newsletter_Campaigns {
 	private static function confirmation_token( $row ) { return hash_hmac( 'sha256', 'confirm|' . absint( $row['id'] ) . '|' . strtolower( sanitize_email( $row['email'] ) ), wp_salt( 'secure_auth' ) ); }
 	private static function unsubscribe_url( $row ) { return add_query_arg( array( 'action' => 'contactpanda_newsletter_unsubscribe', 'recipient' => absint( $row['id'] ), 'token' => self::token( $row ) ), admin_url( 'admin-post.php' ) ); }
 	private static function schedule( $id, $timestamp ) { if ( ! wp_next_scheduled( self::CRON_HOOK, array( absint( $id ) ) ) ) { wp_schedule_single_event( $timestamp, self::CRON_HOOK, array( absint( $id ) ) ); } }
+	private static function cancel_form( $id ) {
+		$id = absint( $id );
+		$label = __( 'Cancel mailing', 'contactpanda' );
+		return '<form class="contactpanda-cancel-mailing" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-confirm="' . esc_attr__( 'Cancel this mailing?', 'contactpanda' ) . '">'
+			. '<input type="hidden" name="action" value="contactpanda_cancel_mailing"><input type="hidden" name="campaign_id" value="' . esc_attr( $id ) . '">'
+			. wp_nonce_field( 'contactpanda_cancel_mailing_' . $id, '_wpnonce', true, false )
+			. '<button type="submit" class="button panda-button-compact" disabled aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-dismiss" aria-hidden="true"></span></button></form>';
+	}
+
 	private static function action_link( $id, $command, $label, $class = '' ) { return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=contactpanda_campaign_action&campaign_id=' . absint( $id ) . '&command=' . $command ), 'contactpanda_campaign_action' ) ) . '">' . esc_html( $label ) . '</a>'; }
 	private static function status_label( $status ) { $labels = array( 'draft' => __( 'Draft', 'contactpanda' ), 'scheduled' => __( 'Scheduled', 'contactpanda' ), 'queued' => __( 'Queued', 'contactpanda' ), 'sending' => __( 'Sending', 'contactpanda' ), 'paused' => __( 'Paused', 'contactpanda' ), 'completed' => __( 'Completed', 'contactpanda' ), 'cancelled' => __( 'Cancelled', 'contactpanda' ), 'imported' => __( 'Imported archive', 'contactpanda' ) ); return $labels[ $status ] ?? $status; }
 	private static function admin_nonce_action( $nonce ) { if ( ! current_user_can( self::capability() ) ) { wp_die( esc_html__( 'You do not have permission.', 'contactpanda' ) ); } return $nonce; }

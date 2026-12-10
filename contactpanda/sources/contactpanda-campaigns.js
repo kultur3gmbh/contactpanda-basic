@@ -3,6 +3,7 @@
 	var config = window.CONTACTPANDA_CAMPAIGNS || {};
 	setupStatusPolling();
 	setupCampaignFilters();
+	setupMailingActions();
 	var form = document.getElementById('contactpanda-campaign-form');
 	if (!form) return;
 	var scheduled = form.querySelector('[name="scheduled_at"]');
@@ -397,6 +398,49 @@
 				message.textContent = error.message;
 			});
 	});
+
+	function setupMailingActions() {
+		document.querySelectorAll('.contactpanda-cancel-mailing').forEach(function (form) {
+			form.addEventListener('submit', function (event) {
+				if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+			});
+			form.querySelector('button').disabled = false;
+		});
+
+		if (!config.ajaxUrl) return;
+		document.querySelectorAll('.contactpanda-archive-form').forEach(function (form) {
+			var toggle = form.querySelector('[role="switch"]');
+			var feedback = form.querySelector('[role="status"]');
+			form.addEventListener('submit', async function (event) {
+				event.preventDefault();
+				if (toggle.getAttribute('aria-busy') === 'true') return;
+
+				var data = new FormData(form);
+				data.set('archive_visible', toggle.value);
+				toggle.setAttribute('aria-busy', 'true');
+				toggle.setAttribute('aria-disabled', 'true');
+				feedback.textContent = config.archiveSaving;
+				feedback.classList.remove('is-error');
+				try {
+					var response = await fetch(config.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: data });
+					var result = await response.json();
+					if (!result.success || !result.data || typeof result.data.visible !== 'boolean') {
+						throw new Error(result.data && result.data.message || config.archiveSaveFailed);
+					}
+					toggle.setAttribute('aria-checked', String(result.data.visible));
+					toggle.value = result.data.visible ? '0' : '1';
+					toggle.firstElementChild.textContent = result.data.label;
+					feedback.textContent = '';
+				} catch (error) {
+					feedback.textContent = error.message && error.message !== 'Failed to fetch' && !(error instanceof SyntaxError) ? error.message : config.archiveSaveFailed;
+					feedback.classList.add('is-error');
+				} finally {
+					toggle.removeAttribute('aria-busy');
+					toggle.removeAttribute('aria-disabled');
+				}
+			});
+		});
+	}
 
 	function setupStatusPolling() {
 		var delay = Math.max(10000, Number(config.pollInterval) || 12000);

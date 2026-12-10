@@ -8119,7 +8119,7 @@ msgid "Search recipients"
 msgstr "Empfänger suchen"
 
 msgid "Showing %1$d–%2$d of %3$d recipients."
-msgstr "Showing %1$d–%2$d of %3$d recipients."
+msgstr "%1$d–%2$d von %3$d Empfängern."
 
 msgid "Hello {first_name},\\n\\nplease confirm your newsletter subscription by opening this link:\\n{confirmation_link}"
 msgstr "Hello {first_name},\\n\\nplease confirm your newsletter subscription by opening this link:\\n{confirmation_link}"
@@ -10214,4 +10214,37 @@ msgid "This newsletter has no content for the public archive."
 msgstr "Für diesen Newsletter ist kein Inhalt für das öffentliche Archiv vorhanden."
 
 msgid "The archive setting could not be saved."
-msgstr "Die Archivauswahl konnte nicht gespeichert werden."
+msgstr "Die Archiveinstellung konnte nicht gespeichert werden."
+
+msgid "Switch the public newsletter archive on or off without reloading, including while sending and after cancellation."
+msgstr "Newsletter auch während des Versands und nach einem Abbruch ohne Neuladen ins öffentliche Archiv aufnehmen oder daraus entfernen."
+
+msgid "Show confirmed unsubscribes and clicked links in the recipient report with ContactPanda Plus click tracking."
+msgstr "Bestätigte Abmeldungen und mit ContactPanda Plus erfasste Klickziele in der Empfängerprüfung anzeigen."
+
+msgid "Use the full editor width in code view and a compact cancel icon in the mailing list."
+msgstr "Die Code-Ansicht nutzt die volle Editorbreite. Ein kompaktes rotes Kreuz dient zum Abbrechen in der Versandliste."
+
+msgid "This mailing cannot be shown in the public archive."
+msgstr "Diese Aussendung kann im öffentlichen Archiv nicht angezeigt werden."
+
+msgid "Cancel mailing"
+msgstr "Versand abbrechen"
+
+msgid "Cancel this mailing?"
+msgstr "Diese Aussendung abbrechen?"
+
+msgid "Confirm cancellation from the mailing list."
+msgstr "Den Abbruch bitte in der Versandliste bestätigen."
+
+msgid "Unsubscribes"
+msgstr "Abmeldungen"
+
+msgid "Link not recorded"
+msgstr "Link nicht erfasst"
+
+msgid "No recipients match this filter."
+msgstr "Keine Empfänger entsprechen diesem Filter."
+
+msgid "Interactions"
+msgstr "Interaktionen"

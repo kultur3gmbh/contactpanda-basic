@@ -117,6 +117,15 @@
 .contactpanda-newsletter-inspector{z-index:20;min-width:0;overflow:visible}
 .contactpanda-newsletter-inspector #contactpanda-block-inspector,.contactpanda-newsletter-inspector .contactpanda-inspector-field{box-sizing:border-box;min-width:0;max-width:100%}
 .contactpanda-newsletter-inspector .contactpanda-inspector-field input,.contactpanda-newsletter-inspector .contactpanda-inspector-field select,.contactpanda-newsletter-inspector .contactpanda-inspector-field textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+.contactpanda-newsletter-inspector textarea.wp-editor-area,
+.contactpanda-newsletter-inspector #contactpanda-block-inspector > textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	margin-inline: 0;
+	resize: vertical;
+}
 .contactpanda-newsletter-inspector .contactpanda-color-field input[type=color]{width:52px!important;min-width:52px;height:36px;min-height:36px}
 .contactpanda-newsletter-inspector .contactpanda-theme-color-palette{box-sizing:border-box;display:flex!important;flex-wrap:wrap;width:100%;max-width:100%;gap:6px;margin-top:8px}
 .contactpanda-newsletter-inspector .contactpanda-theme-color-palette button{width:18px!important;height:18px!important;min-width:18px!important;border-width:1px!important}

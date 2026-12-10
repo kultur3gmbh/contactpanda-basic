@@ -1566,6 +1566,14 @@ final class ContactPanda_Basic_Newsletters {
 		return wp_strip_all_tags( self::personalize( $text, $recipient, '', false, $context ) );
 	}
 
+	public static function render_for_archive( $template ) {
+		$blocks = json_decode( (string) ( $template['content_json'] ?? '' ), true );
+		if ( ! $blocks || ! is_array( $blocks ) ) {
+			return self::personalize( (string) ( $template['content_html'] ?? '' ), array(), '' );
+		}
+		return self::render_for_recipient( $template, array(), '' );
+	}
+
 	private static function personalize( $text, $recipient, $unsubscribe_url, $html = true, $context = array() ) {
 		$contact = ! empty( $recipient['contact_id'] ) ? ContactPanda_Plugin::extension_contact( absint( $recipient['contact_id'] ) ) : array();
 		$meta = is_array( $contact ) && isset( $contact['meta'] ) ? (array) $contact['meta'] : array();

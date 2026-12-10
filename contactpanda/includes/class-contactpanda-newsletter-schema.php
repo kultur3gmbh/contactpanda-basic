@@ -13,7 +13,7 @@ final class ContactPanda_Newsletter_Schema {
 	private static $table_cache = array();
 	private static $column_cache = array();
 
-	const VERSION = '1.5.0';
+	const VERSION = '1.6.0';
 	const VERSION_OPTION = 'contactpanda_newsletter_db_version';
 
 	public static function table_names() {
@@ -24,6 +24,7 @@ final class ContactPanda_Newsletter_Schema {
 			'campaign_groups' => $wpdb->prefix . 'cp_newsletter_campaign_groups',
 			'campaigns'       => $wpdb->prefix . 'cp_newsletter_campaigns',
 			'recipients'      => $wpdb->prefix . 'cp_newsletter_recipients',
+			'clicked_links'   => $wpdb->prefix . 'cp_newsletter_clicked_links',
 			'suppressions'    => $wpdb->prefix . 'cp_newsletter_suppressions',
 		);
 	}
@@ -244,6 +245,13 @@ final class ContactPanda_Newsletter_Schema {
 			UNIQUE KEY campaign_email (campaign_id,email),
 			KEY campaign_status (campaign_id,status)
 		) $charset;";
+		$sql[] = "CREATE TABLE {$t['clicked_links']} (
+			recipient_id bigint(20) unsigned NOT NULL,
+			link_hash char(64) NOT NULL,
+			link_url text NOT NULL,
+			first_clicked_at datetime NOT NULL,
+			PRIMARY KEY  (recipient_id,link_hash)
+		) $charset;";
 		$sql[] = "CREATE TABLE {$t['suppressions']} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			contact_id bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -326,6 +334,7 @@ final class ContactPanda_Newsletter_Schema {
 			'campaign_groups' => array( 'name', 'description' ),
 			'campaigns'       => array( 'segment_id', 'manual_contact_ids', 'audience_mode', 'audience_source', 'recipient_search', 'ignore_marketing_consent', 'from_email', 'status', 'subject_b', 'ab_test_percent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'archive_visible', 'archive_public_html' ),
 			'recipients'      => array( 'campaign_id', 'email', 'status', 'subject_variant' ),
+			'clicked_links'   => array( 'recipient_id', 'link_hash', 'link_url', 'first_clicked_at' ),
 			'suppressions'    => array( 'email_hash', 'reason' ),
 		);
 		foreach ( $required as $key => $columns ) {

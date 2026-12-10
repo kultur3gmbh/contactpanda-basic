@@ -11240,3 +11240,33 @@ msgstr ""
 
 msgid "The archive setting could not be saved."
 msgstr ""
+
+msgid "Switch the public newsletter archive on or off without reloading, including while sending and after cancellation."
+msgstr ""
+
+msgid "Show confirmed unsubscribes and clicked links in the recipient report with ContactPanda Plus click tracking."
+msgstr ""
+
+msgid "Use the full editor width in code view and a compact cancel icon in the mailing list."
+msgstr ""
+
+msgid "This mailing cannot be shown in the public archive."
+msgstr ""
+
+msgid "Cancel mailing"
+msgstr ""
+
+msgid "Cancel this mailing?"
+msgstr ""
+
+msgid "Confirm cancellation from the mailing list."
+msgstr ""
+
+msgid "Unsubscribes"
+msgstr ""
+
+msgid "Link not recorded"
+msgstr ""
+
+msgid "No recipients match this filter."
+msgstr ""

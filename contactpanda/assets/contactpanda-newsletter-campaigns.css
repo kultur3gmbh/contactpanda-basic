@@ -23,4 +23,38 @@
 .contactpanda-interaction--clicked { background:#fff3d6; color:#8a5a00; }
 .contactpanda-interaction--opened { background:#e7f6eb; color:#176b32; }
 .contactpanda-interaction--delivered { background:#e8efff; color:#244a9b; }
+.contactpanda-interaction--unsubscribed { background:#fce8e7; color:#9b2424; }
+
+.contactpanda-clicked-links {
+	display: block;
+	margin: 4px 0 0;
+	overflow-wrap: anywhere;
+}
+
+.contactpanda-mailings-table td.contactpanda-mailing-actions {
+	white-space: normal;
+}
+
+.contactpanda-cancel-mailing {
+	display: inline-flex;
+	vertical-align: middle;
+}
+
+.contactpanda-mailing-actions .contactpanda-cancel-mailing .dashicons {
+	color: #b32d2e;
+}
+
+.contactpanda-archive-form [aria-busy="true"] {
+	cursor: progress;
+	opacity: .65;
+}
+
+.contactpanda-archive-feedback:not(:empty) {
+	display: block;
+	margin-top: 4px;
+}
+
+.contactpanda-archive-feedback.is-error {
+	color: #b32d2e;
+}
 .contactpanda-interaction--prepared { background:#ececec; color:#4f4f4f; }
