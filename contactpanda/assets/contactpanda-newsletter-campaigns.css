@@ -35,12 +35,14 @@
 	white-space: normal;
 }
 
-.contactpanda-cancel-mailing {
+.contactpanda-cancel-mailing,
+.contactpanda-manage-mailing {
 	display: inline-flex;
 	vertical-align: middle;
 }
 
-.contactpanda-mailing-actions .contactpanda-cancel-mailing .dashicons {
+.contactpanda-mailing-actions .contactpanda-cancel-mailing .dashicons,
+.contactpanda-manage-mailing.is-destructive .dashicons {
 	color: #b32d2e;
 }
 

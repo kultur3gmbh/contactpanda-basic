@@ -11270,3 +11270,39 @@ msgstr ""
 
 msgid "No recipients match this filter."
 msgstr ""
+
+msgid "Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings."
+msgstr ""
+
+msgid "Resume interrupted mailings using the remaining recipients."
+msgstr ""
+
+msgid "Search products without losing selections and display an additional product field in the email composer."
+msgstr ""
+
+msgid "Restore draft"
+msgstr ""
+
+msgid "Resume mailing"
+msgstr ""
+
+msgid "Move mailing to Trash"
+msgstr ""
+
+msgid "Resume this mailing to keep its delivery history."
+msgstr ""
+
+msgid "The mailing changed. Reload the list."
+msgstr ""
+
+msgid "The mailing could not be saved."
+msgstr ""
+
+msgid "Count determined at send time"
+msgstr ""
+
+msgid "Additional product field"
+msgstr ""
+
+msgid "None"
+msgstr ""

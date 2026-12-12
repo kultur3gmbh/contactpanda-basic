@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.134
+Stable tag: 0.9.135
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,11 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.135 =
+* Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings.
+* Resume interrupted mailings using the remaining recipients.
+* Search products without losing selections and display an additional product field in the email composer.
 
 = 0.9.134 =
 * Switch the public newsletter archive on or off without reloading, including while sending and after cancellation.

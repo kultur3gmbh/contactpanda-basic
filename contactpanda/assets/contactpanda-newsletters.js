@@ -147,7 +147,7 @@
 		if (!products) return '<div class="contactpanda-product-placeholder"><span class="spinner is-active"></span>' + escapeHtml(i18n.loadingProducts) + '</div>';
 		if (!products.length) return '<div class="contactpanda-product-placeholder">' + escapeHtml(i18n.noProducts || 'No matching products were found.') + '</div>';
 		return '<div class="contactpanda-product-preview-grid" style="grid-template-columns:repeat(' + Number(block.columns || 2) + ',minmax(0,1fr))">' + products.map(function (product) {
-			var details = []; if (block.show_categories && product.categories) details.push(product.categories); if (block.show_brands && product.brands) details.push(product.brands);
+			var details = product.extra ? [product.extra] : []; if (block.show_categories && product.categories) details.push(product.categories); if (block.show_brands && product.brands) details.push(product.brands);
 			return '<div><img src="' + escapeHtml(product.image) + '" alt="" style="aspect-ratio:' + imageRatio(block.image_ratio) + ';object-fit:cover"><strong>' + escapeHtml(product.name) + '</strong>' + (details.length ? '<small>' + escapeHtml(details.join(' · ')) + '</small>' : '') + (block.show_price ? '<span>' + escapeHtml(product.price) + '</span>' : '') + '</div>';
 		}).join('') + '</div>';
 	}
@@ -429,6 +429,63 @@
 		return wrapper;
 	}
 	function updateProductBlock(block) { delete productPreviewCache[block.id]; sync(); renderCanvas(); loadProductPreview(block); }
+	function manualProductPicker(block) {
+		var group = document.createElement('fieldset');
+		group.className = 'contactpanda-inspector-checklist';
+		var legend = document.createElement('legend');
+		legend.textContent = i18n.manualProducts;
+		var search = document.createElement('input');
+		search.type = 'search';
+		search.placeholder = i18n.searchProducts;
+		search.setAttribute('aria-label', i18n.searchProducts);
+		var list = document.createElement('div');
+		group.append(legend, search, list);
+		var sequence = 0;
+		var timer;
+		function limitChoices() {
+			list.querySelectorAll('input').forEach(function (item) {
+				item.disabled = !item.checked && block.product_ids.length >= 6;
+			});
+		}
+		function load(term, ticket) {
+			var data = new FormData();
+			data.append('action', 'contactpanda_product_choices');
+			data.append('nonce', config.nonce);
+			data.append('search', term);
+			data.append('selected', block.product_ids.join(','));
+			fetch(config.ajaxUrl, {method: 'POST', credentials: 'same-origin', body: data})
+				.then(function (response) { return response.json(); })
+				.then(function (result) {
+					if (ticket !== sequence || !result.success) return;
+					list.replaceChildren();
+					result.data.forEach(function (product) {
+						var item = document.createElement('label');
+						var box = document.createElement('input');
+						box.type = 'checkbox';
+						box.checked = block.product_ids.map(Number).indexOf(product.id) >= 0;
+						box.addEventListener('change', function () {
+							block.product_ids = block.product_ids.map(Number).filter(function (id) { return id !== product.id; });
+							if (box.checked) block.product_ids.push(product.id);
+							block.count = Math.max(block.count, block.product_ids.length);
+							var count = inspector.querySelector('[data-product-count] select');
+							if (count) count.value = String(block.count);
+							limitChoices();
+							updateProductBlock(block);
+						});
+						item.append(box, document.createTextNode(product.name));
+						list.appendChild(item);
+					});
+					limitChoices();
+				}).catch(function () { if (ticket === sequence) list.textContent = i18n.previewFailed || 'Unable to load products'; });
+		}
+		search.addEventListener('input', function () {
+			clearTimeout(timer);
+			var ticket = ++sequence;
+			timer = setTimeout(function () { load(search.value, ticket); }, 200);
+		});
+		load('', ++sequence);
+		return group;
+	}
 	function productSelect(caption, value, options, callback, multiple) {
 		if (multiple) {
 			var group = document.createElement('fieldset'); group.className = 'contactpanda-inspector-checklist'; var legend = document.createElement('legend'); legend.textContent = caption; group.appendChild(legend);
@@ -436,6 +493,7 @@
 			return group;
 		}
 		var wrapper = document.createElement('label'); wrapper.className = 'contactpanda-inspector-field'; var title = document.createElement('span'); title.textContent = caption; wrapper.appendChild(title);
+		if (caption === i18n.productCount) wrapper.dataset.productCount = '1';
 		var select = document.createElement('select');
 		options.forEach(function (option) { var node = document.createElement('option'); node.value = option[0]; node.textContent = option[1]; node.selected = String(value || '') === String(option[0]); select.appendChild(node); });
 		select.addEventListener('change', function () { callback(select.value); }); wrapper.appendChild(select); return wrapper;
@@ -610,7 +668,9 @@
 				if (producer && !block.producer_term_id && producer.terms.length) { block.producer_term_id = Number(producer.terms[0].id); updateProductBlock(block); }
 				if (producer) inspector.appendChild(productSelect(i18n.producerValue, block.producer_term_id, producer.terms.map(function (item) { return [item.id, item.name]; }), function (value) { block.producer_term_id = Number(value); updateProductBlock(block); }));
 			}
-			if (block.source === 'manual') inspector.appendChild(productSelect(i18n.manualProducts, block.product_ids, productFilters.products.map(function (item) { return [item.id, item.name]; }), function (values) { block.product_ids = values.slice(0, block.count); updateProductBlock(block); renderInspector(); }, true));
+			var fields = productFilters.fields || {};
+			inspector.appendChild(productSelect(i18n.extraProductField, block.extra_field, [['', i18n.noneSelectedField]].concat(Object.keys(fields).map(function (key) { return [key, fields[key]]; })), function (key) { block.extra_field = key; updateProductBlock(block); }));
+			if (block.source === 'manual') inspector.appendChild(manualProductPicker(block));
 		} else if (block.type === 'events') {
 			inspector.appendChild(productSelect(i18n.eventSource, block.source, [['upcoming',i18n.upcomingEvents],['current',i18n.currentEvents],['past',i18n.pastEvents],['all',i18n.allEvents],['manual',i18n.manual]], function (value) { block.source = value; sync(); render(); }));
 			if (block.source === 'manual') inspector.appendChild(productSelect(i18n.selectEvents, block.event_ids, eventFilters.map(function (item) { return [item.id, item.name]; }), function (values) { block.event_ids = values.slice(0, 6); sync(); renderCanvas(); }, true));

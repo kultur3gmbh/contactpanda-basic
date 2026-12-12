@@ -577,3 +577,69 @@ msgstr "Réinitialiser le mot de passe"
 
 msgid "This account must be linked to the person by an administrator."
 msgstr "Un administrateur doit associer ce compte au contact."
+
+msgid "Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings."
+msgstr "Enregistrez chaque brouillon une seule fois, vérifiez le public avant l’envoi et modifiez ou mettez à la corbeille les envois programmés."
+
+msgid "Resume interrupted mailings using the remaining recipients."
+msgstr "Reprenez les envois interrompus pour les destinataires restants."
+
+msgid "Search products without losing selections and display an additional product field in the email composer."
+msgstr "Recherchez des produits en conservant votre sélection et affichez un champ produit supplémentaire dans l’éditeur de courriels."
+
+msgid "Trash"
+msgstr "Corbeille"
+
+msgid "Restore draft"
+msgstr "Restaurer le brouillon"
+
+msgid "Resume mailing"
+msgstr "Reprendre l’envoi"
+
+msgid "Move mailing to Trash"
+msgstr "Mettre l’envoi à la corbeille"
+
+msgid "Resume this mailing to keep its delivery history."
+msgstr "Reprenez cet envoi pour conserver son historique."
+
+msgid "The mailing changed. Reload the list."
+msgstr "L’envoi a été modifié. Rechargez la liste."
+
+msgid "The mailing could not be saved."
+msgstr "Impossible d’enregistrer l’envoi."
+
+msgid "Count determined at send time"
+msgstr "Nombre déterminé au début de l’envoi"
+
+msgid "Additional product field"
+msgstr "Champ produit supplémentaire"
+
+msgid "Search products"
+msgstr "Rechercher des produits"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "Unsubscribes"
+msgstr "Désabonnements"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Previous page"
+msgstr "Page précédente"
+
+msgid "Next page"
+msgstr "Page suivante"
+
+msgid "Product"
+msgstr "Produit"
+
+msgid "Filter"
+msgstr "Filtrer"
+
+msgid "Recipient"
+msgstr "Destinataire"
+
+msgid "Result"
+msgstr "Résultat"

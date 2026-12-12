@@ -16,7 +16,7 @@
     {
       "runtime": "assets/contactpanda-campaigns.js",
       "readable": "sources/contactpanda-campaigns.js",
-      "sha256": "1f40d103ad03ea3cb993719fee6f16e902ae2101f43e20ff826f4a4fa1b6ae62",
+      "sha256": "1e2586b1c9050cc9d576842f348f48d1afc2b4ae2f14fba192d04d05be52730a",
       "syntax_tree_matches": true
     },
     {
@@ -28,7 +28,7 @@
     {
       "runtime": "assets/contactpanda-newsletters.js",
       "readable": "sources/contactpanda-newsletters.js",
-      "sha256": "0587e34fb1f454ab73454d551216e0f2802d5dd23672d3b1a6f577d9ef29f07c",
+      "sha256": "d1bea5beb664dee2c5dfdc135a1702c8c8f1f090d9492ee2de6d0140fba23ccd",
       "syntax_tree_matches": true
     },
     {

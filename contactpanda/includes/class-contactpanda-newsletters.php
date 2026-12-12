@@ -15,6 +15,7 @@ final class ContactPanda_Basic_Newsletters {
 		add_action( 'admin_post_contactpanda_template_action', array( __CLASS__, 'template_action' ) );
 		add_action( 'wp_ajax_contactpanda_newsletter_preview', array( __CLASS__, 'preview_ajax' ) );
 		add_action( 'wp_ajax_contactpanda_newsletter_test', array( __CLASS__, 'test_ajax' ) );
+		add_action( 'wp_ajax_contactpanda_product_choices', array( __CLASS__, 'product_choices' ) );
 		add_action( 'wp_ajax_contactpanda_newsletter_products', array( __CLASS__, 'products_ajax' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
 		add_action( 'admin_post_contactpanda_import_woocommerce_email_style', array( __CLASS__, 'import_woocommerce_style' ) );
@@ -145,12 +146,14 @@ final class ContactPanda_Basic_Newsletters {
 			delete_transient( 'contactpanda_newsletter_settings_notice_' . get_current_user_id() );
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
 		}
+		$bounce_active = 'bounce' === sanitize_key( wp_unslash( $_GET['email_panel'] ?? '' ) );
+		$active_tab = $bounce_active ? 'bounce' : 'delivery';
 		echo '<nav class="contactpanda-email-settings-tabs" data-contactpanda-settings-tabs role="tablist" aria-label="' . esc_attr__( 'Email settings', 'contactpanda' ) . '">';
-		foreach ( array( 'delivery' => __( 'Delivery', 'contactpanda' ), 'bounce' => __( 'Bounce management', 'contactpanda' ), 'design' => __( 'Design', 'contactpanda' ), 'reminders' => __( 'Double opt-in extensions', 'contactpanda' ) ) as $key => $label ) echo '<button type="button" class="' . ( 'delivery' === $key ? 'is-active' : '' ) . '" role="tab" aria-selected="' . ( 'delivery' === $key ? 'true' : 'false' ) . '" data-contactpanda-settings-tab="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</button>';
-		echo '</nav><div data-contactpanda-settings-panel="delivery">';
+		foreach ( array( 'delivery' => __( 'Delivery', 'contactpanda' ), 'bounce' => __( 'Bounce management', 'contactpanda' ), 'design' => __( 'Design', 'contactpanda' ), 'reminders' => __( 'Double opt-in extensions', 'contactpanda' ) ) as $key => $label ) echo '<button type="button" class="' . ( $active_tab === $key ? 'is-active' : '' ) . '" role="tab" aria-selected="' . ( $active_tab === $key ? 'true' : 'false' ) . '" data-contactpanda-settings-tab="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</button>';
+		echo '</nav><div data-contactpanda-settings-panel="delivery"' . ( $bounce_active ? ' hidden' : '' ) . '>';
 		if ( has_action( 'contactpanda_render_email_delivery_settings' ) ) do_action( 'contactpanda_render_email_delivery_settings' );
 		else echo '<section class="contactpanda-card contactpanda-settings-card"><h2>' . esc_html__( 'Delivery', 'contactpanda' ) . '</h2><p>' . esc_html__( 'WordPress standard settings', 'contactpanda' ) . '</p><p>' . esc_html__( 'No additional provider credentials are required.', 'contactpanda' ) . '</p></section>';
-		echo '</div><div data-contactpanda-settings-panel="bounce" hidden>';
+		echo '</div><div data-contactpanda-settings-panel="bounce"' . ( $bounce_active ? '' : ' hidden' ) . '>';
 		if ( has_action( 'contactpanda_render_email_bounce_settings' ) ) do_action( 'contactpanda_render_email_bounce_settings' );
 		else echo '<section class="contactpanda-card contactpanda-settings-card"><h2>' . esc_html__( 'Bounce management', 'contactpanda' ) . '</h2><p>ContactPanda Plus</p></section>';
 		echo '</div>';
@@ -521,6 +524,9 @@ final class ContactPanda_Basic_Newsletters {
 					'ratioLandscape'  => __( 'Landscape (4:3)', 'contactpanda' ),
 					'showPrice'       => __( 'Show price', 'contactpanda' ),
 					'showCategories'  => __( 'Show categories', 'contactpanda' ),
+					'extraProductField' => __( 'Additional product field', 'contactpanda' ),
+					'searchProducts' => __( 'Search products', 'contactpanda' ),
+					'noneSelectedField' => __( 'None', 'contactpanda' ),
 					'showBrands'      => __( 'Show producer / brand', 'contactpanda' ),
 					'fullWidth'       => __( 'Full width', 'contactpanda' ),
 					'uppercase'       => __( 'Uppercase text', 'contactpanda' ),
@@ -633,6 +639,50 @@ final class ContactPanda_Basic_Newsletters {
 		return '';
 	}
 
+	private static function product_fields() {
+		$fields = array();
+		foreach ( wc_get_attribute_taxonomies() as $attribute ) {
+			$fields[ wc_attribute_taxonomy_name( $attribute->attribute_name ) ] = $attribute->attribute_label ?: $attribute->attribute_name;
+		}
+		$provider_fields = apply_filters( 'pandawoo_pro_dynamic_fields', array() );
+		foreach ( array( 'product.provider.attribution', 'product.provider.company', 'product.provider.website' ) as $key ) {
+			if ( isset( $provider_fields[ $key ] ) ) $fields[ $key ] = $provider_fields[ $key ];
+		}
+		foreach ( get_registered_meta_keys( 'post', 'product' ) as $key => $meta ) {
+			if ( ! empty( $meta['show_in_rest'] ) && ! is_protected_meta( $key, 'post' ) && in_array( $meta['type'], array( 'string', 'integer', 'number' ), true ) ) $fields[ 'meta.' . $key ] = ! empty( $meta['label'] ) ? $meta['label'] : $key;
+		}
+		return $fields;
+	}
+
+	private static function product_field_text( $product, $key ) {
+		if ( ! $key || ! isset( self::product_fields()[ $key ] ) ) return '';
+		if ( 0 === strpos( $key, 'meta.' ) ) {
+			$value = $product->get_meta( substr( $key, 5 ), true );
+			return is_scalar( $value ) && '' !== (string) $value ? self::product_fields()[ $key ] . ': ' . wp_strip_all_tags( (string) $value ) : '';
+		}
+		if ( 0 === strpos( $key, 'pa_' ) ) {
+			$value = $product->get_attribute( $key );
+			return '' === $value ? '' : wc_attribute_label( $key ) . ': ' . $value;
+		}
+		return html_entity_decode( wp_strip_all_tags( apply_filters( 'pandawoo_pro_dynamic_value', '', $key, array( 'product_id' => $product->get_id() ) ) ), ENT_QUOTES, 'UTF-8' );
+	}
+
+	public static function product_choices() {
+		check_ajax_referer( self::ajax_nonce_action(), 'nonce' );
+		$args = array( 'post_type' => 'product', 'post_status' => 'publish', 'posts_per_page' => 40, 'orderby' => 'title', 'order' => 'ASC', 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false );
+		$args['s'] = sanitize_text_field( wp_unslash( $_POST['search'] ?? '' ) );
+		$selected = array_slice( wp_parse_id_list( wp_unslash( $_POST['selected'] ?? '' ) ), 0, 6 );
+		$posts = get_posts( $args );
+		if ( $selected ) {
+			unset( $args['s'] );
+			$args['post__in'] = $selected;
+			$posts = array_merge( get_posts( $args ), $posts );
+		}
+		$result = array();
+		foreach ( $posts as $post ) $result[ $post->ID ] = array( 'id' => $post->ID, 'name' => get_the_title( $post ) );
+		wp_send_json_success( array_values( $result ) );
+	}
+
 	private static function product_filters() {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return array( 'categories' => array(), 'producers' => array(), 'products' => array() );
@@ -663,11 +713,7 @@ final class ContactPanda_Basic_Newsletters {
 				'terms'    => array_map( static function ( $term ) { return array( 'id' => absint( $term->term_id ), 'name' => $term->name ); }, $terms ),
 			);
 		}
-		$products = array();
-		foreach ( wc_get_products( array( 'limit' => 200, 'status' => 'publish', 'orderby' => 'date', 'order' => 'DESC', 'return' => 'objects' ) ) as $product ) {
-			$products[] = array( 'id' => $product->get_id(), 'name' => $product->get_name() );
-		}
-		return array( 'categories' => $categories, 'producers' => $producers, 'products' => $products );
+		return array( 'categories' => $categories, 'producers' => $producers, 'fields' => self::product_fields() );
 	}
 
 	public static function render_page() {
@@ -1170,6 +1216,7 @@ final class ContactPanda_Basic_Newsletters {
 					'name'  => $product->get_name(),
 					'image' => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ) ?: wc_placeholder_img_src( 'woocommerce_thumbnail' ),
 					'price' => html_entity_decode( wp_strip_all_tags( $product->get_price_html() ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
+					'extra' => self::product_field_text( $product, $block['extra_field'] ?? '' ),
 					'categories' => is_wp_error( $categories ) ? '' : implode( ', ', $categories ),
 					'brands' => implode( ', ', $brands ),
 				);
@@ -1306,6 +1353,7 @@ final class ContactPanda_Basic_Newsletters {
 				$clean['producer_term_id'] = isset( $block['producer_term_id'] ) ? absint( $block['producer_term_id'] ) : 0;
 				$ids = isset( $block['product_ids'] ) && is_array( $block['product_ids'] ) ? array_map( 'absint', $block['product_ids'] ) : array();
 				$clean['product_ids'] = array_slice( array_values( array_filter( array_unique( $ids ) ) ), 0, 6 );
+				$clean['extra_field'] = preg_replace( '/[^a-z0-9._-]/', '', (string) ( $block['extra_field'] ?? '' ) );
 				$clean['show_price'] = ! isset( $block['show_price'] ) || ! empty( $block['show_price'] );
 				$clean['show_categories'] = ! empty( $block['show_categories'] );
 				$clean['show_brands'] = ! empty( $block['show_brands'] );
@@ -1676,7 +1724,7 @@ final class ContactPanda_Basic_Newsletters {
 			$html .= '<tr>';
 			foreach ( $row as $product ) {
 				$image = wp_get_attachment_image_url( $product->get_image_id(), 'large' ) ?: wc_placeholder_img_src( 'woocommerce_single' );
-				$details = array();
+				$details = array_filter( array( self::product_field_text( $product, $block['extra_field'] ?? '' ) ), 'strlen' );
 				if ( ! empty( $block['show_categories'] ) ) { $names = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) ); if ( ! is_wp_error( $names ) && $names ) $details[] = implode( ', ', $names ); }
 				if ( ! empty( $block['show_brands'] ) ) foreach ( array( 'product_brand', 'pwb-brand', 'yith_product_brand', 'pa_hersteller', 'pa_produzent' ) as $taxonomy ) { if ( taxonomy_exists( $taxonomy ) ) { $names = wp_get_post_terms( $product->get_id(), $taxonomy, array( 'fields' => 'names' ) ); if ( ! is_wp_error( $names ) && $names ) { $details[] = implode( ', ', $names ); break; } } }
 				$html .= '<td class="contactpanda-product-cell" width="' . floor( 100 / $columns ) . '%" valign="top" style="padding:10px;text-align:center"><a href="' . esc_url( $product->get_permalink() ) . '" style="color:' . esc_attr( $settings['text_color'] ) . ';text-decoration:none"><img src="' . esc_url( $image ) . '" alt="' . esc_attr( $product->get_name() ) . '" style="display:block;width:100%;' . esc_attr( $image_style ) . ';margin:0 auto 10px;border:0"><strong style="font:700 15px/1.35 ' . $font . '">' . esc_html( $product->get_name() ) . '</strong></a>' . ( $details ? '<div style="margin-top:5px;color:#6b7785;font:12px/1.35 ' . $font . '">' . esc_html( implode( ' · ', $details ) ) . '</div>' : '' ) . ( ! empty( $block['show_price'] ) ? '<div style="margin-top:6px;color:' . esc_attr( $settings['base_color'] ) . ';font:700 14px/1.3 ' . $font . '">' . wp_kses_post( $product->get_price_html() ) . '</div>' : '' ) . '</td>';

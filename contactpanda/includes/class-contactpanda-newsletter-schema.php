@@ -13,7 +13,7 @@ final class ContactPanda_Newsletter_Schema {
 	private static $table_cache = array();
 	private static $column_cache = array();
 
-	const VERSION = '1.6.0';
+	const VERSION = '1.7.0';
 	const VERSION_OPTION = 'contactpanda_newsletter_db_version';
 
 	public static function table_names() {
@@ -24,6 +24,7 @@ final class ContactPanda_Newsletter_Schema {
 			'campaign_groups' => $wpdb->prefix . 'cp_newsletter_campaign_groups',
 			'campaigns'       => $wpdb->prefix . 'cp_newsletter_campaigns',
 			'recipients'      => $wpdb->prefix . 'cp_newsletter_recipients',
+			'product_clicks'  => $wpdb->prefix . 'cp_newsletter_product_clicks',
 			'clicked_links'   => $wpdb->prefix . 'cp_newsletter_clicked_links',
 			'suppressions'    => $wpdb->prefix . 'cp_newsletter_suppressions',
 		);
@@ -170,6 +171,7 @@ final class ContactPanda_Newsletter_Schema {
 			UNIQUE KEY name (name)
 		) $charset;";
 		$sql[] = "CREATE TABLE {$t['campaigns']} (
+			creation_key char(64) DEFAULT NULL,
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			name varchar(190) NOT NULL,
 			template_id bigint(20) unsigned NOT NULL,
@@ -219,6 +221,7 @@ final class ContactPanda_Newsletter_Schema {
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			KEY source_object (external_source,external_id),
+			UNIQUE KEY creation_key (creation_key),
 			KEY campaign_group_id (campaign_group_id),
 			KEY archive_visible (archive_visible),
 			KEY status (status),
@@ -238,12 +241,20 @@ final class ContactPanda_Newsletter_Schema {
 			sent_at datetime DEFAULT NULL,
 			opened_at datetime DEFAULT NULL,
 			clicked_at datetime DEFAULT NULL,
+			unsubscribed_at datetime DEFAULT NULL,
 			error_message text NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY campaign_email (campaign_id,email),
+			KEY contact_id (contact_id),
 			KEY campaign_status (campaign_id,status)
+		) $charset;";
+		$sql[] = "CREATE TABLE {$t['product_clicks']} (
+			recipient_id bigint(20) unsigned NOT NULL,
+			product_id bigint(20) unsigned NOT NULL,
+			clicked_epoch bigint(20) unsigned NOT NULL,
+			PRIMARY KEY  (recipient_id,product_id,clicked_epoch)
 		) $charset;";
 		$sql[] = "CREATE TABLE {$t['clicked_links']} (
 			recipient_id bigint(20) unsigned NOT NULL,
@@ -332,8 +343,9 @@ final class ContactPanda_Newsletter_Schema {
 			'templates'       => array( 'content_json', 'content_html', 'status', 'gallery_source_id' ),
 			'segments'        => array( 'entity_type', 'relation_mode', 'rules_json' ),
 			'campaign_groups' => array( 'name', 'description' ),
-			'campaigns'       => array( 'segment_id', 'manual_contact_ids', 'audience_mode', 'audience_source', 'recipient_search', 'ignore_marketing_consent', 'from_email', 'status', 'subject_b', 'ab_test_percent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'archive_visible', 'archive_public_html' ),
+			'campaigns'       => array( 'creation_key', 'segment_id', 'manual_contact_ids', 'audience_mode', 'audience_source', 'recipient_search', 'ignore_marketing_consent', 'from_email', 'status', 'subject_b', 'ab_test_percent', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'archive_visible', 'archive_public_html' ),
 			'recipients'      => array( 'campaign_id', 'email', 'status', 'subject_variant' ),
+			'product_clicks'  => array( 'recipient_id', 'product_id', 'clicked_epoch' ),
 			'clicked_links'   => array( 'recipient_id', 'link_hash', 'link_url', 'first_clicked_at' ),
 			'suppressions'    => array( 'email_hash', 'reason' ),
 		);

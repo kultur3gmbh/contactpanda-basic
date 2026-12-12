@@ -161,7 +161,7 @@
 	document.getElementById('contactpanda-campaign-test').addEventListener('click', function () { message.textContent = ''; request('contactpanda_campaign_test', document.getElementById('contactpanda-campaign-test-email').value).then(function (result) { if (!result.success) throw new Error(result.data && result.data.message || config.testFailed || 'Test failed'); message.textContent = result.data.message; }).catch(function (error) { message.textContent = error.message; }); });
 
 	function setupMailingActions() {
-		document.querySelectorAll('.contactpanda-cancel-mailing').forEach(function (form) {
+		document.querySelectorAll('.contactpanda-cancel-mailing, .contactpanda-manage-mailing').forEach(function (form) {
 			form.addEventListener('submit', function (event) {
 				if (!window.confirm(form.dataset.confirm)) event.preventDefault();
 			});

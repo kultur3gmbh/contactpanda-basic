@@ -65,11 +65,17 @@
 			toggleText.textContent = selected ? selected.text : '—';
 		}
 		function renderOptions() {
-			var query = search.value.trim().toLocaleLowerCase(),
+			var words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean),
 				found = 0;
 			options.replaceChildren();
 			Array.prototype.forEach.call(select.options, function (option) {
-				if (query && option.text.toLocaleLowerCase().indexOf(query) === -1) return;
+				var label = option.text.toLocaleLowerCase();
+				if (
+					!words.every(function (word) {
+						return label.includes(word);
+					})
+				)
+					return;
 				var button = document.createElement('button');
 				button.type = 'button';
 				button.className =
@@ -400,12 +406,14 @@
 	});
 
 	function setupMailingActions() {
-		document.querySelectorAll('.contactpanda-cancel-mailing').forEach(function (form) {
-			form.addEventListener('submit', function (event) {
-				if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+		document
+			.querySelectorAll('.contactpanda-cancel-mailing, .contactpanda-manage-mailing')
+			.forEach(function (form) {
+				form.addEventListener('submit', function (event) {
+					if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+				});
+				form.querySelector('button').disabled = false;
 			});
-			form.querySelector('button').disabled = false;
-		});
 
 		if (!config.ajaxUrl) return;
 		document.querySelectorAll('.contactpanda-archive-form').forEach(function (form) {
@@ -422,17 +430,24 @@
 				feedback.textContent = config.archiveSaving;
 				feedback.classList.remove('is-error');
 				try {
-					var response = await fetch(config.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: data });
+					var response = await fetch(config.ajaxUrl, {
+						method: 'POST',
+						credentials: 'same-origin',
+						body: data,
+					});
 					var result = await response.json();
 					if (!result.success || !result.data || typeof result.data.visible !== 'boolean') {
-						throw new Error(result.data && result.data.message || config.archiveSaveFailed);
+						throw new Error((result.data && result.data.message) || config.archiveSaveFailed);
 					}
 					toggle.setAttribute('aria-checked', String(result.data.visible));
 					toggle.value = result.data.visible ? '0' : '1';
 					toggle.firstElementChild.textContent = result.data.label;
 					feedback.textContent = '';
 				} catch (error) {
-					feedback.textContent = error.message && error.message !== 'Failed to fetch' && !(error instanceof SyntaxError) ? error.message : config.archiveSaveFailed;
+					feedback.textContent =
+						error.message && error.message !== 'Failed to fetch' && !(error instanceof SyntaxError)
+							? error.message
+							: config.archiveSaveFailed;
 					feedback.classList.add('is-error');
 				} finally {
 					toggle.removeAttribute('aria-busy');
@@ -530,9 +545,12 @@
 			});
 			if (search)
 				search.addEventListener('input', function () {
-					var query = search.value.trim().toLocaleLowerCase();
+					var words = search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
 					panel.querySelectorAll('label').forEach(function (label) {
-						label.hidden = !!query && label.textContent.toLocaleLowerCase().indexOf(query) === -1;
+						var text = label.textContent.toLocaleLowerCase();
+						label.hidden = !words.every(function (word) {
+							return text.includes(word);
+						});
 					});
 				});
 			document.addEventListener('click', function (event) {

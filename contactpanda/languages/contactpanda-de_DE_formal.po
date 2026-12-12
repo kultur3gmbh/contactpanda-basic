@@ -10248,3 +10248,39 @@ msgstr "Keine Empfänger entsprechen diesem Filter."
 
 msgid "Interactions"
 msgstr "Interaktionen"
+
+msgid "Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings."
+msgstr "Entwürfe einmalig speichern, die Zielgruppe vor dem Start sehen und geplante Aussendungen bearbeiten oder in den Papierkorb legen."
+
+msgid "Resume interrupted mailings using the remaining recipients."
+msgstr "Unterbrochene Aussendungen mit den verbleibenden Empfängern fortsetzen."
+
+msgid "Search products without losing selections and display an additional product field in the email composer."
+msgstr "Produkte ohne Auswahlverlust suchen und im E-Mail-Composer ein zusätzliches Produktfeld anzeigen."
+
+msgid "Restore draft"
+msgstr "Entwurf wiederherstellen"
+
+msgid "Resume mailing"
+msgstr "Aussendung fortsetzen"
+
+msgid "Move mailing to Trash"
+msgstr "Aussendung in den Papierkorb legen"
+
+msgid "Resume this mailing to keep its delivery history."
+msgstr "Bitte diese Aussendung fortsetzen, damit die Versandhistorie erhalten bleibt."
+
+msgid "The mailing changed. Reload the list."
+msgstr "Die Aussendung wurde geändert. Bitte die Liste neu laden."
+
+msgid "The mailing could not be saved."
+msgstr "Die Aussendung konnte nicht gespeichert werden."
+
+msgid "Count determined at send time"
+msgstr "Anzahl wird beim Versandstart ermittelt"
+
+msgid "Additional product field"
+msgstr "Zusätzliches Produktfeld"
+
+msgid "None"
+msgstr "Keines"
