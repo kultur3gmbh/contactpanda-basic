@@ -10284,3 +10284,15 @@ msgstr "Zusätzliches Produktfeld"
 
 msgid "None"
 msgstr "Keines"
+
+msgid "Administrators can block newsletter delivery from the people list and person details."
+msgstr "Administratoren können den Newsletterversand in der Personenliste und in der Detailansicht sperren."
+
+msgid "Confirm the block and its reason in a keyboard-accessible dialog."
+msgstr "Sperre und Begründung in einem per Tastatur bedienbaren Dialog bestätigen."
+
+msgid "Send email and copy the address using adjacent buttons."
+msgstr "E-Mail senden und Adresse kopieren stehen direkt nebeneinander."
+
+msgid "Update failed."
+msgstr "Die Änderung konnte nicht gespeichert werden."

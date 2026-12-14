@@ -643,3 +643,15 @@ msgstr "Destinataire"
 
 msgid "Result"
 msgstr "Résultat"
+
+msgid "Administrators can block newsletter delivery from the people list and person details."
+msgstr "Les administrateurs peuvent bloquer les envois depuis la liste ou la fiche des personnes."
+
+msgid "Confirm the block and its reason in a keyboard-accessible dialog."
+msgstr "Confirmez le blocage et son motif dans une boîte de dialogue accessible au clavier."
+
+msgid "Send email and copy the address using adjacent buttons."
+msgstr "Les boutons pour envoyer un e-mail et copier l’adresse sont côte à côte."
+
+msgid "Update failed."
+msgstr "La modification n’a pas pu être enregistrée."

@@ -75,7 +75,10 @@ final class ContactPanda_Newsletter_Schema {
 		if ( $existing && 'blocked' !== ( $existing['reason'] ?? '' ) ) return false;
 		$table = self::table_names()['suppressions'];
 		if ( ! self::table_exists( $table ) ) return false;
-		return false !== $wpdb->replace( $table, array( 'contact_id' => absint( $contact_id ), 'email_hash' => hash( 'sha256', $email ), 'reason' => 'blocked', 'source' => sanitize_text_field( $source ), 'created_by' => get_current_user_id(), 'created_at' => current_time( 'mysql' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Owned ContactPanda schema/lifecycle data has no WordPress object API; identifiers are fixed/allowlisted and query values are bound. Fresh CRM/recipient/import state is required for the next decision; no persistent result cache is used because consent, suppression, merges and external writers must be observed immediately.
+		if ( $existing ) return true;
+		// A concurrently recorded bounce or complaint must keep its original protection.
+		$result = $wpdb->insert( $table, array( 'contact_id' => absint( $contact_id ), 'email_hash' => hash( 'sha256', $email ), 'reason' => 'blocked', 'source' => wp_html_excerpt( sanitize_text_field( $source ), 80 ), 'created_by' => get_current_user_id(), 'created_at' => current_time( 'mysql' ) ) );
+		return false !== $result || 'blocked' === ( self::suppression( $email )['reason'] ?? '' );
 	}
 
 	public static function clear_admin_block( $email ) {

@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.135
+Stable tag: 0.9.136
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,11 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.136 =
+* Administrators can block newsletter delivery from the people list and person details.
+* Confirm the block and its reason in a keyboard-accessible dialog.
+* Send email and copy the address using adjacent buttons.
 
 = 0.9.135 =
 * Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings.

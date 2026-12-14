@@ -657,3 +657,9 @@ body.contactpanda-modal-open{overflow:hidden}.contactpanda-mailing-modal{z-index
 .contactpanda-address-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .contactpanda-address-actions .button { margin: 0; }
 @media (max-width: 782px) { .contactpanda-address-fields { grid-template-columns: minmax(0, 1fr); } }
+
+.contactpanda-list-mail-actions { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.contactpanda-list-email .contactpanda-list-mail-actions > .button { margin: 0; }
+dialog.contactpanda-consent-dialog { box-sizing: border-box; width: min(94vw, 36rem); max-height: 85vh; padding: 0; border: 0; border-radius: 8px; overflow: auto; }
+.contactpanda-consent-dialog::backdrop { background: rgb(20 30 40 / 55%); }
+.contactpanda-consent-dialog .contactpanda-modal-panel { box-sizing: border-box; width: 100%; max-height: none; }

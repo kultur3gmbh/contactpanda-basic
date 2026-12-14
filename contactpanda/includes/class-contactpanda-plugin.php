@@ -967,6 +967,7 @@ final class ContactPanda_Plugin {
 		$current_status = $current_contact ? self::optin_status( $current_contact ) : '';
 		$email = $current_contact ? self::value( $current_contact, array( 'email', 'get_email' ) ) : '';
 		if ( in_array( $decision, array( 'block', 'unblock' ), true ) ) {
+			if ( ! $current_contact || ! is_email( $email ) ) wp_send_json_error( array( 'message' => __( 'Invalid selection.', 'contactpanda' ) ), 400 );
 			$is_block = 'block' === $decision;
 			$existing_suppression = ContactPanda_Newsletter_Schema::suppression( $email );
 			if ( $existing_suppression && 'blocked' !== ( $existing_suppression['reason'] ?? '' ) ) {
@@ -977,10 +978,11 @@ final class ContactPanda_Plugin {
 			/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
 			$content = sprintf( __( '%1$s on %2$s. Source: %3$s. Edited by: %4$s. Reason: %5$s', 'contactpanda' ), $summary, $date, $sources[ $source ], $current_user->display_name, $note );
 			if ( $is_block ) {
-				ContactPanda_Newsletter_Schema::set_admin_block( $contact_id, $email, $note );
+				$saved = ContactPanda_Newsletter_Schema::set_admin_block( $contact_id, $email, $note );
 			} else {
-				ContactPanda_Newsletter_Schema::clear_admin_block( $email );
+				$saved = ContactPanda_Newsletter_Schema::clear_admin_block( $email );
 			}
+			if ( ! $saved ) wp_send_json_error( array( 'message' => __( 'Update failed.', 'contactpanda' ) ), 409 );
 			if ( ContactPanda_Store::standalone() ) {
 				ContactPanda_Store::update_contact( $contact_id, array( 'meta' => array( 'optin_status' => $is_block ? 'blocked' : 'unconfirmed', 'marketing_block_reason' => $is_block ? $note : '', 'marketing_block_date' => $is_block ? $date : '' ) ) );
 				ContactPanda_Store::add_activity( $contact_id, 0, 'consent', $summary, $content );
@@ -1283,6 +1285,7 @@ final class ContactPanda_Plugin {
 		$role_labels = self::editable_roles();
 		$countries = function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_countries() : self::contact_countries();
 		$rows = array();
+		$can_block = current_user_can( 'manage_options' ) && ContactPanda_Store::standalone();
 		foreach ( $contacts as $contact ) {
 			$id = absint( self::value( $contact, array( 'id', 'ID' ) ) );
 			$user = self::contact_user( $contact );
@@ -2068,7 +2071,7 @@ final class ContactPanda_Plugin {
 
 	/** Explain user-relevant changes and provide a prepared feedback path. */
 	private static function render_dashboard_release_news() {
-		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Save drafts once, show the selected audience before dispatch, and edit or trash scheduled mailings.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Resume interrupted mailings using the remaining recipients.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Search products without losing selections and display an additional product field in the email composer.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
+		echo '<section class="contactpanda-dashboard-release-grid"><article class="contactpanda-card contactpanda-dashboard-release"><p class="contactpanda-eyebrow">' . esc_html__( 'New in this version', 'contactpanda' ) . '</p><h2>' . esc_html( CONTACTPANDA_VERSION ) . '</h2><ul><li>' . esc_html__( 'Administrators can block newsletter delivery from the people list and person details.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Confirm the block and its reason in a keyboard-accessible dialog.', 'contactpanda' ) . '</li><li>' . esc_html__( 'Send email and copy the address using adjacent buttons.', 'contactpanda' ) . '</li></ul><a href="' . esc_url( 'https://pandacosmo.com/contactpanda-basic-changelog/#version-' . CONTACTPANDA_VERSION ) . '">' . esc_html__( 'View changelog', 'contactpanda' ) . '</a></article>';
 		$feedback_url = add_query_arg( array( 'page' => 'contactpanda-business-support', 'new' => 1, 'source' => 'contactpanda-dashboard', 'subject' => __( 'Feedback from ContactPanda dashboard', 'contactpanda' ) ), admin_url( 'admin.php' ) );
 		if ( ! defined( 'CONTACTPANDA_BUSINESS_VERSION' ) ) $feedback_url = apply_filters( 'contactpanda_feedback_url', 'https://pandacosmo.com/' );
 		echo '<article class="contactpanda-card contactpanda-dashboard-feedback"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><div><h2>' . esc_html__( 'Have you noticed something?', 'contactpanda' ) . '</h2><p>' . esc_html__( 'Send feedback without having to collect technical details yourself. When Support Desk is available, the current page and version are prepared automatically.', 'contactpanda' ) . '</p><a class="button" href="' . esc_url( $feedback_url ) . '">' . esc_html__( 'Send feedback', 'contactpanda' ) . '</a></div></article>';
@@ -2575,8 +2578,9 @@ final class ContactPanda_Plugin {
 			$email = self::value( $contact, array( 'email' ) );
 				echo '<td class="' . esc_attr( self::column_class( 'email', 'contactpanda-email-column' ) ) . '"><div class="contactpanda-list-email"><span title="' . esc_attr( $email ) . '">' . esc_html( $email ?: '—' ) . '</span>';
 			if ( is_email( $email ) ) {
-				echo '<a class="button panda-button-small contactpanda-mail-link" href="mailto:' . esc_attr( $email ) . '" aria-label="' . esc_attr__( 'Send email', 'contactpanda' ) . '" title="' . esc_attr__( 'Send email', 'contactpanda' ) . '"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span></a>';
+				echo '<span class="contactpanda-list-mail-actions"><a class="button panda-button-small contactpanda-mail-link" href="mailto:' . esc_attr( $email ) . '" aria-label="' . esc_attr__( 'Send email', 'contactpanda' ) . '" title="' . esc_attr__( 'Send email', 'contactpanda' ) . '"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span></a>';
 				self::render_copy_email();
+				echo '</span>';
 			}
 			echo '</div></td>';
 			$primary_phone = self::meta( $contact, array( 'primary_phone' ) );
@@ -2602,6 +2606,9 @@ final class ContactPanda_Plugin {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 			echo '<td class="' . esc_attr( self::column_class( 'marketing' ) ) . '"><div class="contactpanda-person-status-actions">' . self::email_confirmation_icon( $status, $contact ) . self::marketing_icon_badge( $status ) . '</div></td>';
 				echo '<td class="column-actions"><div class="contactpanda-person-actions"><a class="button panda-button-regular contactpanda-person-row-action" href="' . esc_url( $edit_url ) . '" aria-label="' . esc_attr__( 'Edit person', 'contactpanda' ) . '" title="' . esc_attr__( 'Edit person', 'contactpanda' ) . '"><span class="dashicons dashicons-edit" aria-hidden="true"></span></a><a class="button panda-button-regular contactpanda-person-row-action" href="' . esc_url( $view_url ) . '" aria-label="' . esc_attr__( 'View person', 'contactpanda' ) . '" title="' . esc_attr__( 'View person', 'contactpanda' ) . '"><span class="dashicons dashicons-visibility" aria-hidden="true"></span></a>';
+			if ( $can_block && is_email( $email ) && ! in_array( $status, array( 6, 7, 8, 9, 'hard_bounce', 'spam', 'complained', 'blocked' ), true ) ) {
+				self::render_block_button( $id, $email, true );
+			}
 			if ( ContactPanda_Trash::available() ) {
 				echo self::trash_button_html( 'contacts', $id, $display_name, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper escapes all dynamic values.
 			}
@@ -2615,6 +2622,7 @@ final class ContactPanda_Plugin {
 			echo '<div class="contactpanda-salutation-preview-rows" hidden><table class="widefat striped"><thead><tr><th scope="col">' . esc_html__( 'Person', 'contactpanda' ) . '</th><th scope="col">' . esc_html__( 'Salutation', 'contactpanda' ) . '</th></tr></thead><tbody></tbody></table></div>';
 			echo '<div class="contactpanda-row-actions"><button type="button" class="button contactpanda-close-salutation-preview"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span>' . esc_html__( 'Cancel', 'contactpanda' ) . '</button><button type="button" class="button button-primary contactpanda-apply-salutations" disabled><span class="dashicons dashicons-yes" aria-hidden="true"></span>' . esc_html__( 'Apply assignments', 'contactpanda' ) . '</button></div></dialog><p class="contactpanda-salutation-result" role="status" hidden></p>';
 		}
+		if ( current_user_can( 'manage_options' ) && ContactPanda_Store::standalone() ) self::render_consent_dialog();
 		self::render_bulk_marketing_modal();
 		self::render_bulk_tags_modal();
 		if ( class_exists( 'ContactPanda_Basic_Newsletter_Campaigns' ) ) self::render_newsletter_selection_modal();
@@ -2746,7 +2754,7 @@ final class ContactPanda_Plugin {
 		do_action( 'contactpanda_render_person_custom_fields', $id, $contact, $readonly, 'sidebar' );
 
 		self::render_contact_tags( $contact, ! $readonly );
-		self::render_marketing( $contact, ! $readonly );
+		self::render_marketing( $contact, ! $readonly || ( current_user_can( 'manage_options' ) && ContactPanda_Store::standalone() ) );
 		echo '</aside><main>';
 
 		self::render_person_tabs( $id, $customer, $contact, $orders, $events, $events_enabled, $broadcasts, ! $readonly );
@@ -4661,6 +4669,7 @@ final class ContactPanda_Plugin {
 
 		/* translators: Placeholder values are replaced with the record-specific values shown in this message. */
 		echo '<section class="contactpanda-card contactpanda-marketing" data-contact="' . esc_attr( $id ) . '"><h2>' . esc_html__( 'Marketing & consent', 'contactpanda' ) . '</h2><div class="contactpanda-consent-summary"><div class="contactpanda-consent-status-row">' . wp_kses_post( self::status_badge( $status ) ) . '<span><strong>' . esc_html__( 'Consent date', 'contactpanda' ) . ':</strong> ' . esc_html( $date ?: '—' ) . '</span></div><div class="contactpanda-consent-pair"><span><strong>' . esc_html__( 'Source', 'contactpanda' ) . ':</strong> ' . esc_html( $source ?: '—' ) . '</span><span><strong>' . esc_html__( 'Double opt-in', 'contactpanda' ) . ':</strong> ' . esc_html( $doi_complete ? __( 'Completed', 'contactpanda' ) : __( 'Not completed', 'contactpanda' ) ) . '</span></div><div class="contactpanda-consent-block-row' . ( $blocking_reason ? ' is-blocked' : '' ) . '"><strong>' . esc_html__( 'Blocking reason', 'contactpanda' ) . ':</strong> ' . esc_html( $blocking_reason ?: __( 'No permanent block', 'contactpanda' ) ) . '<span><strong>' . esc_html__( 'Date', 'contactpanda' ) . ':</strong> ' . esc_html( $blocking_date ?: '—' ) . '</span></div><p class="contactpanda-consent-additional">' . esc_html( sprintf( __( 'Current marketing status: %s. Protected delivery, spam and complaint blocks are never removed by an ordinary consent change.', 'contactpanda' ), self::status_label( $status ) ) ) . '</p></div>';
+		if ( $editable && current_user_can( 'manage_options' ) && ContactPanda_Store::standalone() && is_email( $email ) && ! $suppression ) self::render_block_button( $id, $email );
 		if ( $editable ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 			echo '<button type="button" class="button contactpanda-open-consent">' . esc_html__( 'Edit consent', 'contactpanda' ) . '</button>';
@@ -4672,9 +4681,20 @@ final class ContactPanda_Plugin {
 			echo '</section>';
 			return;
 		}
-		echo '<div class="contactpanda-consent-modal" hidden><div class="contactpanda-modal-panel" role="dialog" aria-modal="true" aria-labelledby="contactpanda-consent-title-' . esc_attr( $id ) . '">';
+		self::render_consent_dialog( $id );
+		echo '</section>';
+	}
+
+	private static function render_block_button( $id, $email, $compact = false ) {
+		$label = __( 'Permanently block address', 'contactpanda' );
+		echo '<button type="button" class="button contactpanda-open-consent' . ( $compact ? ' panda-button-small' : '' ) . '" data-block-contact="' . absint( $id ) . '" data-email="' . esc_attr( $email ) . '" aria-label="' . esc_attr( $label . ' · ' . $email ) . '" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-dismiss" aria-hidden="true"></span>' . ( $compact ? '' : esc_html( $label ) ) . '</button>';
+	}
+
+	private static function render_consent_dialog( $id = 0 ) {
+		echo '<dialog class="contactpanda-consent-dialog" aria-labelledby="contactpanda-consent-title-' . absint( $id ) . '"><div class="contactpanda-modal-panel">';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
-		echo '<h2 id="contactpanda-consent-title-' . esc_attr( $id ) . __( '">Edit marketing consent</h2>', 'contactpanda' );
+		echo '<h2 id="contactpanda-consent-title-' . absint( $id ) . '">' . esc_html__( 'Edit consent', 'contactpanda' ) . '</h2><p data-consent-target></p>';
+
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 		echo '<p>' . esc_html__( 'Only change this when consent, withdrawal or an administrator block is actually documented. Every change is recorded in the audit log.', 'contactpanda' ) . '</p>';
 		echo '<label>' . esc_html__( 'Decision', 'contactpanda' ) . '<select class="contactpanda-consent-decision"><option value="grant">' . esc_html__( 'Grant consent', 'contactpanda' ) . '</option><option value="revoke">' . esc_html__( 'Withdraw consent', 'contactpanda' ) . '</option>';
@@ -4690,7 +4710,7 @@ final class ContactPanda_Plugin {
 		echo '<label class="contactpanda-confirm">' . '<input type="checkbox" class="contactpanda-consent-confirmed">' . ' ' . '<span>' . esc_html__( 'I confirm that explicit consent has been given.', 'contactpanda' ) . '</span>' . '</label>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All dynamic values are escaped; the remaining markup is generated by ContactPanda.
 		echo '<div class="contactpanda-modal-message" aria-live="polite">' . '</div>' . '<div class="contactpanda-modal-actions">' . '<button type="button" class="button button-primary contactpanda-save-consent">' . esc_html__( 'Save with confirmation', 'contactpanda' ) . '</button>' . '<button type="button" class="button contactpanda-close-consent">' . esc_html__( 'Cancel', 'contactpanda' ) . '</button>' . '</div>';
-		echo '</div></div></section>';
+		echo '</div></dialog>';
 	}
 
 	private static function render_contact_tags( $contact, $editable = true ) {

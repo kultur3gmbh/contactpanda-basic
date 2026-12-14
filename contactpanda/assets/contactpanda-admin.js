@@ -148,9 +148,9 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 			return;
 		}
 		if (button.classList.contains('contactpanda-tab')) return activateTab(button);
-		if (button.classList.contains('contactpanda-open-consent')) return openConsent(button.closest('.contactpanda-marketing'));
-		if (button.classList.contains('contactpanda-close-consent')) return closeConsent(button.closest('.contactpanda-marketing'));
-		if (button.classList.contains('contactpanda-save-consent')) return saveConsent(button.closest('.contactpanda-marketing'));
+		if (button.classList.contains('contactpanda-open-consent')) return openConsent(button);
+		if (button.classList.contains('contactpanda-close-consent')) return button.closest('dialog').close();
+		if (button.classList.contains('contactpanda-save-consent')) return saveConsent(button.closest('dialog'));
 		if (button.classList.contains('contactpanda-open-bulk')) {
 			var bulkAction = document.getElementById('contactpanda-bulk-action').value;
 			if (['selection_remove','selection_save','merge'].indexOf(bulkAction) !== -1) return window.ContactPandaSelections.run(bulkAction);
@@ -264,7 +264,7 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 	document.addEventListener('change', function (event) {
 		if (event.target.closest('.contactpanda-central-library-form')) updateCentralLibraryForm(event.target.closest('.contactpanda-central-library-form'));
 		if (event.target.classList.contains('contactpanda-new-salutation')) event.target.dataset.autoAssigned = '0';
-		if (event.target.classList.contains('contactpanda-consent-decision')) updateConsentConfirmation(event.target.closest('.contactpanda-marketing'));
+		if (event.target.classList.contains('contactpanda-consent-decision')) updateConsentConfirmation(event.target.closest('dialog'));
 		if (event.target.classList.contains('contactpanda-select-all')) {
 			allMatchingPeopleSelected = false;
 			document.querySelectorAll('.contactpanda-person-select').forEach(function (checkbox) { checkbox.checked = event.target.checked; });
@@ -853,24 +853,33 @@ window.PandaQuickSearch = window.PandaQuickSearch || {matches: function (query, 
 		field.dataset.verified = verified ? '1' : '0';
 	}
 
-	function openConsent(card) {
-		card.querySelector('.contactpanda-consent-modal').hidden = false;
-		document.body.classList.add('contactpanda-modal-open');
-		card.querySelector('.contactpanda-consent-confirmed').checked = false;
-		card.querySelector('.contactpanda-modal-message').textContent = '';
-		updateConsentConfirmation(card);
-		card.querySelector('.contactpanda-consent-decision').focus();
-	}
-
-	function closeConsent(card) {
-		card.querySelector('.contactpanda-consent-modal').hidden = true;
-		document.body.classList.remove('contactpanda-modal-open');
+	function openConsent(trigger) {
+		const dialog = document.querySelector('.contactpanda-consent-dialog');
+		if (!dialog || dialog.open) return;
+		const block = trigger.hasAttribute('data-block-contact');
+		dialog.dataset.contact = block ? trigger.dataset.blockContact : trigger.closest('.contactpanda-marketing').dataset.contact;
+		dialog.querySelector('[data-consent-target]').textContent = trigger.dataset.email || '';
+		const decision = dialog.querySelector('.contactpanda-consent-decision');
+		decision.value = block ? 'block' : 'grant';
+		decision.disabled = block;
+		dialog.querySelector('.contactpanda-consent-source').value = block ? 'other' : '';
+		dialog.querySelector('.contactpanda-consent-note').value = '';
+		dialog.querySelector('.contactpanda-consent-confirmed').checked = false;
+		dialog.querySelector('.contactpanda-modal-message').textContent = '';
+		updateConsentConfirmation(dialog);
+		dialog.showModal();
+		dialog.querySelector(block ? '.contactpanda-consent-note' : '.contactpanda-consent-decision').focus();
 	}
 
 	function updateConsentConfirmation(card) {
 		var decision = card.querySelector('.contactpanda-consent-decision').value;
 		var warning = card.querySelector('.contactpanda-consent-override-warning');
-		if (warning) warning.hidden = decision !== 'block' && decision !== 'unblock';
+		const adminDecision = decision === 'block' || decision === 'unblock';
+		const note = card.querySelector('.contactpanda-consent-note');
+		if (!note.dataset.optionalPlaceholder) note.dataset.optionalPlaceholder = note.placeholder;
+		note.required = adminDecision;
+		note.placeholder = adminDecision ? '' : note.dataset.optionalPlaceholder;
+		if (warning) warning.hidden = !adminDecision;
 		if (decision === 'revoke') card.querySelector('.contactpanda-confirm span').textContent = tr('confirmWithdrawal', 'I confirm that the withdrawal or unsubscribe has actually been documented.');
 		else if (decision === 'block') card.querySelector('.contactpanda-confirm span').textContent = tr('confirmBlock', 'I confirm this permanent administrator block and have documented the reason.');
 		else if (decision === 'unblock') card.querySelector('.contactpanda-confirm span').textContent = tr('confirmUnblock', 'I confirm this administrator override and understand that the address remains unconfirmed.');

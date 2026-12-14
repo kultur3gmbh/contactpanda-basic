@@ -11306,3 +11306,15 @@ msgstr ""
 
 msgid "None"
 msgstr ""
+
+msgid "Administrators can block newsletter delivery from the people list and person details."
+msgstr ""
+
+msgid "Confirm the block and its reason in a keyboard-accessible dialog."
+msgstr ""
+
+msgid "Send email and copy the address using adjacent buttons."
+msgstr ""
+
+msgid "Update failed."
+msgstr ""
