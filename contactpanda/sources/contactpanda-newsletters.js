@@ -754,7 +754,7 @@
 		var multiline = block.type === 'text';
 		return (
 			' contenteditable="' +
-			(multiline ? 'true' : 'plaintext-only') +
+			'true' +
 			'" data-inline-editor="true" role="textbox" aria-multiline="' +
 			multiline +
 			'" aria-label="' +
@@ -772,7 +772,7 @@
 				' style="color:' +
 				escapeHtml(block.text_color || 'inherit') +
 				'">' +
-				escapeHtml(block.content || '') +
+				safeRich(block.content || '') +
 				'</' +
 				headingTag +
 				'>'
@@ -1064,6 +1064,7 @@
 		if (!editor) return;
 		var heading = block.type === 'heading';
 
+		PandaRichText.protect(editor);
 		editor.addEventListener('focus', function () {
 			selectCanvasBlock(card, block, true);
 		});
@@ -1076,24 +1077,9 @@
 			}
 		});
 		editor.addEventListener('input', function () {
-			block.content = heading ? editor.innerText.replace(/\s*[\r\n]+\s*/g, ' ') : editor.innerHTML;
+			block.content = PandaRichText.serialize(editor);
 			sync();
-
-			if (selectedId !== block.id) return;
-			if (heading) {
-				var headingField = inspector.querySelector('[data-inline-heading-content]');
-				if (headingField) headingField.value = block.content;
-				return;
-			}
-			var plain = document.getElementById(editorId);
-			var instance = window.tinymce && tinymce.get(editorId);
-			syncingInline = true;
-			try {
-				if (instance && instance.getContent() !== block.content) instance.setContent(block.content);
-				if (plain) plain.value = block.content;
-			} finally {
-				syncingInline = false;
-			}
+			if (selectedId === block.id) inspector.richText?.set(block.content);
 		});
 		card
 			.querySelectorAll(':scope > .contactpanda-inline-text-toolbar [data-command]')
@@ -1962,11 +1948,16 @@
 		heading.textContent = label(block.type);
 		inspector.appendChild(heading);
 		if (block.type === 'heading') {
-			var headingContent = field(i18n.content, 'text', block.content, function (value) {
-				block.content = value;
-			});
-			headingContent.querySelector('input').dataset.inlineHeadingContent = '';
-			inspector.appendChild(headingContent);
+			inspector.richText = PandaRichText.mount(
+				inspector,
+				block.content,
+				function (html) {
+					block.content = html;
+					sync();
+					renderCanvas();
+				},
+				{ inline: true, label: i18n.content },
+			);
 			inspector.appendChild(
 				field(
 					i18n.headingLevel,
@@ -1992,44 +1983,17 @@
 			);
 			inspector.appendChild(alignmentField(block));
 		} else if (block.type === 'text') {
-			var editor = document.createElement('textarea');
-			editor.id = editorId;
-			editor.value = block.content || '';
-			inspector.appendChild(editor);
+			inspector.richText = PandaRichText.mount(
+				inspector,
+				block.content,
+				function (html) {
+					block.content = html;
+					sync();
+					renderCanvas();
+				},
+				{ label: i18n.content },
+			);
 			inspector.appendChild(alignmentField(block));
-			editor.addEventListener('input', function () {
-				block.content = editor.value;
-				sync();
-				renderCanvas();
-			});
-			if (window.wp && wp.editor)
-				window.setTimeout(function () {
-					if (!editor.isConnected || selectedId !== block.id) return;
-					wp.editor.initialize(editorId, {
-						tinymce: {
-							toolbar1:
-								'bold italic link bullist numlist alignleft aligncenter alignright undo redo',
-							menubar: false,
-							setup: function (instance) {
-								instance.on('input change keyup undo redo', function () {
-									if (
-										syncingInline ||
-										selectedId !== block.id ||
-										!editor.isConnected ||
-										instance.isHidden()
-									)
-										return;
-									var content = instance.getContent();
-									if (content === block.content) return;
-									block.content = content;
-									sync();
-									renderCanvas();
-								});
-							},
-						},
-						quicktags: true,
-					});
-				}, 0);
 		} else if (block.type === 'image') {
 			inspector.appendChild(
 				imagePickerField(i18n.image, block.url, block.attachment_id, function (image) {

@@ -329,7 +329,8 @@ final class ContactPanda_Basic_Newsletters {
 		if ( $is_editor ) {
 			wp_enqueue_editor();
 		}
-		wp_enqueue_script( 'contactpanda-newsletters', CONTACTPANDA_URL . 'assets/contactpanda-newsletters.js', array(), CONTACTPANDA_ASSET_VERSION, true );
+		wp_enqueue_script( 'panda-rich-text', CONTACTPANDA_URL . 'assets/panda-rich-text.js', array(), CONTACTPANDA_VERSION, true );
+		wp_enqueue_script( 'contactpanda-newsletters', CONTACTPANDA_URL . 'assets/contactpanda-newsletters.js', array( 'panda-rich-text' ), CONTACTPANDA_ASSET_VERSION, true );
 		wp_localize_script(
 			'contactpanda-newsletters',
 			'CONTACTPANDA_NEWSLETTER',

@@ -196,7 +196,7 @@
 	}
 	function inlineAttributes(block) {
 		var multiline = block.type === 'text';
-		return ' contenteditable="' + (multiline ? 'true' : 'plaintext-only') +
+		return ' contenteditable="' + 'true' +
 			'" data-inline-editor="true" role="textbox" aria-multiline="' + multiline +
 			'" aria-label="' + escapeHtml(label(block.type)).replace(/"/g, '&quot;') + '"';
 	}
@@ -204,7 +204,7 @@
 		if (block.type === 'heading') {
 			var headingTag = block.level || 'h2';
 			return '<' + headingTag + inlineAttributes(block) + ' style="color:' +
-				escapeHtml(block.text_color || 'inherit') + '">' + escapeHtml(block.content || '') + '</' + headingTag + '>';
+				escapeHtml(block.text_color || 'inherit') + '">' + safeRich(block.content || '') + '</' + headingTag + '>';
 		}
 		if (block.type === 'text') {
 			return '<div class="contactpanda-canvas-text"' + inlineAttributes(block) + '>' + safeRich(block.content || '') + '</div>';
@@ -266,6 +266,7 @@
 		if (!editor) return;
 		var heading = block.type === 'heading';
 
+		PandaRichText.protect(editor);
 		editor.addEventListener('focus', function () { selectCanvasBlock(card, block, true); });
 		editor.addEventListener('beforeinput', function (event) {
 			if (heading && (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak')) {
@@ -273,24 +274,9 @@
 			}
 		});
 		editor.addEventListener('input', function () {
-			block.content = heading ? editor.innerText.replace(/\s*[\r\n]+\s*/g, ' ') : editor.innerHTML;
+			block.content = PandaRichText.serialize(editor);
 			sync();
-
-			if (selectedId !== block.id) return;
-			if (heading) {
-				var headingField = inspector.querySelector('[data-inline-heading-content]');
-				if (headingField) headingField.value = block.content;
-				return;
-			}
-			var plain = document.getElementById(editorId);
-			var instance = window.tinymce && tinymce.get(editorId);
-			syncingInline = true;
-			try {
-				if (instance && instance.getContent() !== block.content) instance.setContent(block.content);
-				if (plain) plain.value = block.content;
-			} finally {
-				syncingInline = false;
-			}
+			if (selectedId === block.id) inspector.richText?.set(block.content);
 		});
 		card.querySelectorAll(':scope > .contactpanda-inline-text-toolbar [data-command]').forEach(function (button) {
 			button.addEventListener('mousedown', function (event) { event.preventDefault(); });
@@ -592,40 +578,22 @@
 		if (!block) { var note = document.createElement('p'); note.className = 'contactpanda-muted'; note.textContent = i18n.selectBlock; inspector.appendChild(note); return; }
 		var heading = document.createElement('h3'); heading.textContent = label(block.type); inspector.appendChild(heading);
 		if (block.type === 'heading') {
-			var headingContent = field(i18n.content, 'text', block.content, function (value) { block.content = value; });
-			headingContent.querySelector('input').dataset.inlineHeadingContent = '';
-			inspector.appendChild(headingContent);
+			inspector.richText = PandaRichText.mount(inspector, block.content, function(html) {
+				block.content = html;
+				sync();
+				renderCanvas();
+			}, {inline:true,label:i18n.content});
 			inspector.appendChild(field(i18n.headingLevel, 'select', block.level, function (value) { block.level = value; }, [['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4'],['h5','H5'],['h6','H6']]));
 			inspector.appendChild(colorField(i18n.textColor, block.text_color || '#39495a', function (value) { block.text_color = value; }));
 			inspector.appendChild(alignmentField(block));
 		}
 		else if (block.type === 'text') {
-			var editor = document.createElement('textarea');
-			editor.id = editorId;
-			editor.value = block.content || '';
-			inspector.appendChild(editor);
+			inspector.richText = PandaRichText.mount(inspector, block.content, function(html) {
+				block.content = html;
+				sync();
+				renderCanvas();
+			}, {label:i18n.content});
 			inspector.appendChild(alignmentField(block));
-			editor.addEventListener('input', function () { block.content = editor.value; sync(); renderCanvas(); });
-			if (window.wp && wp.editor) window.setTimeout(function () {
-				if (!editor.isConnected || selectedId !== block.id) return;
-				wp.editor.initialize(editorId, {
-					tinymce: {
-						toolbar1: 'bold italic link bullist numlist alignleft aligncenter alignright undo redo',
-						menubar: false,
-						setup: function (instance) {
-							instance.on('input change keyup undo redo', function () {
-								if (syncingInline || selectedId !== block.id || !editor.isConnected || instance.isHidden()) return;
-								var content = instance.getContent();
-								if (content === block.content) return;
-								block.content = content;
-								sync();
-								renderCanvas();
-							});
-						}
-					},
-					quicktags: true
-				});
-			}, 0);
 		} else if (block.type === 'image') {
 			inspector.appendChild(imagePickerField(i18n.image, block.url, block.attachment_id, function (image) { block.url = image ? image.url : ''; block.attachment_id = image ? image.id : 0; if (image && !block.alt) block.alt = image.alt || ''; render(); })); inspector.appendChild(field(i18n.alternativeText, 'text', block.alt, function (value) { block.alt = value; }));
 			inspector.appendChild(field(i18n.imageLink, 'url', block.link || '', function (value) {
