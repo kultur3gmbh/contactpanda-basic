@@ -519,6 +519,11 @@ final class ContactPanda_Basic_Newsletters {
 					'showTitle'       => __( 'Title', 'contactpanda' ),
 					'showExcerpt'     => __( 'Excerpt', 'contactpanda' ),
 					'atLeastOneContent' => __( 'At least one content item must remain enabled.', 'contactpanda' ),
+					'cropCustom' => __( 'Custom ratio', 'contactpanda' ),
+					'cropRatio' => __( 'Width:height (e.g. 5:4)', 'contactpanda' ),
+					'cropX' => __( 'Horizontal position', 'contactpanda' ),
+					'cropY' => __( 'Vertical position', 'contactpanda' ),
+					'cropZoom' => __( 'Image zoom', 'contactpanda' ),
 					'imageRatio'      => __( 'Image format', 'contactpanda' ),
 					'ratioSquare'     => __( 'Square (1:1)', 'contactpanda' ),
 					'ratioPortrait'   => __( 'Portrait (4:5)', 'contactpanda' ),
@@ -1291,6 +1296,7 @@ final class ContactPanda_Basic_Newsletters {
 				$link = is_string( $block['link'] ?? null ) ? esc_url_raw( $block['link'], array( 'http', 'https' ) ) : '';
 				$clean['link'] = wp_parse_url( $link, PHP_URL_SCHEME ) && wp_parse_url( $link, PHP_URL_HOST ) ? $link : '';
 				$clean['attachment_id'] = isset( $block['attachment_id'] ) ? absint( $block['attachment_id'] ) : 0;
+				$clean = array_merge( $clean, self::image_crop_settings( $block ) );
 				$clean['width_unit'] = isset( $block['width_unit'] ) && 'px' === $block['width_unit'] ? 'px' : '%';
 				$maximum = 'px' === $clean['width_unit'] ? 760 : 100;
 				$clean['width'] = min( $maximum, max( 10, isset( $block['width'] ) ? absint( $block['width'] ) : ( 'px' === $clean['width_unit'] ? 600 : 100 ) ) );
@@ -1468,6 +1474,63 @@ final class ContactPanda_Basic_Newsletters {
 		return '<span class="contactpanda-email-caption" style="position:absolute;z-index:2;left:50%;' . esc_attr( $position_style . $transform ) . 'display:inline-block;box-sizing:border-box;max-width:calc(100% - 10px);padding:5px 9px;background:' . self::sanitize_css_color( $source['caption_background'] ?? '', 'rgba(0,0,0,0.65)' ) . ';color:' . self::sanitize_css_color( $source['caption_color'] ?? '', '#ffffff' ) . ';border-radius:' . absint( $source['caption_radius'] ?? 4 ) . 'px;font:' . esc_attr( $source['caption_weight'] ?? '600' ) . ' ' . absint( $source['caption_size'] ?? 14 ) . 'px/1.25 ' . esc_attr( $font ) . ';text-align:center;text-transform:' . ( ! empty( $source['caption_uppercase'] ) ? 'uppercase' : 'none' ) . ';white-space:normal">' . esc_html( $source['caption'] ) . '</span>';
 	}
 
+	private static function image_crop_settings( $block ) {
+		$ratio = $block['image_ratio'] ?? '';
+		$crop = array( 'image_ratio' => 'original' );
+		if ( is_string( $ratio ) && preg_match( '/^[1-9][0-9]{0,2}:[1-9][0-9]{0,2}$/D', $ratio ) ) {
+			list( $w, $h ) = explode( ':', $ratio );
+			if ( max( $w, $h ) <= 10 * min( $w, $h ) ) $crop['image_ratio'] = $ratio;
+		}
+		foreach ( array( 'crop_x' => 50, 'crop_y' => 50, 'crop_zoom' => 100 ) as $key => $default ) {
+			$value = is_numeric( $block[ $key ] ?? null ) ? (int) $block[ $key ] : $default;
+			$crop[ $key ] = 'crop_zoom' === $key ? max( 100, min( 300, $value ) ) : max( 0, min( 100, $value ) );
+		}
+		return $crop;
+	}
+
+	// Mail clients may ignore object-fit. Cache a separate raster copy for local public media.
+	private static function cropped_media_url( $block, $crop ) {
+		$id = absint( $block['attachment_id'] ?? 0 );
+		if ( ! $id || wp_get_attachment_url( $id ) !== $block['url'] || ! is_post_publicly_viewable( $id ) ) return '';
+		$uploads = wp_get_upload_dir();
+		$file = realpath( get_attached_file( $id ) ?: '' );
+		$base = realpath( $uploads['basedir'] );
+		if ( ! $base || ! $file || 0 !== strpos( $file, $base . DIRECTORY_SEPARATOR ) || ! is_file( $file ) ) return '';
+		$ext = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
+		if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp' ), true ) ) return '';
+		$key = md5( wp_json_encode( array( $id, $file, filemtime( $file ), $crop ) ) );
+		$name = 'cp-newsletter-' . $key . '.' . $ext;
+		$target = dirname( $file ) . '/' . $name;
+		$url = trailingslashit( $uploads['baseurl'] ) . ltrim( wp_normalize_path( substr( $target, strlen( $base ) ) ), '/' );
+		if ( is_file( $target ) && filesize( $target ) ) return $url;
+		$editor = wp_get_image_editor( $file );
+		if ( is_wp_error( $editor ) ) return '';
+		$size = $editor->get_size();
+		list( $w, $h ) = explode( ':', $crop['image_ratio'] );
+		$scale = min( $size['width'] / $w, $size['height'] / $h ) * 100 / $crop['crop_zoom'];
+		$cw = max( 1, round( $w * $scale ) );
+		$ch = max( 1, round( $h * $scale ) );
+		$x = round( ( $size['width'] - $cw ) * $crop['crop_x'] / 100 );
+		$y = round( ( $size['height'] - $ch ) * $crop['crop_y'] / 100 );
+		$factor = min( 1, 1520 / max( $cw, $ch ) );
+		if ( is_wp_error( $editor->crop( $x, $y, $cw, $ch, max( 1, round( $cw * $factor ) ), max( 1, round( $ch * $factor ) ) ) ) ) return '';
+		$saved = $editor->save( $target );
+		return ! is_wp_error( $saved ) && is_file( $target ) ? $url : '';
+	}
+
+	private static function single_image_html( $block ) {
+		$crop = self::image_crop_settings( $block );
+		$fixed = 'original' !== $crop['image_ratio'];
+		$url = $fixed ? self::cropped_media_url( $block, $crop ) : '';
+		$style = 'display:block;width:100%;max-width:100%;height:auto;border:0';
+		if ( $fixed && ! $url ) {
+			$position = $crop['crop_x'] . '% ' . $crop['crop_y'] . '%';
+			$style .= ';aspect-ratio:' . str_replace( ':', '/', $crop['image_ratio'] ) . ';object-fit:cover;object-position:' . $position . ';transform-origin:' . $position . ';transform:scale(' . ( $crop['crop_zoom'] / 100 ) . ')';
+		}
+		$image = '<img src="' . esc_url( $url ?: $block['url'] ) . '" alt="' . esc_attr( $block['alt'] ?? '' ) . '" style="' . esc_attr( $style ) . '">';
+		return $fixed && ! $url ? '<span style="display:block;overflow:hidden">' . $image . '</span>' : $image;
+	}
+
 	private static function link_image( $image, $url ) {
 		$href = esc_url( $url );
 		return $href ? '<a href="' . $href . '" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none">' . $image . '</a>' : $image;
@@ -1515,7 +1578,7 @@ final class ContactPanda_Basic_Newsletters {
 				$body .= '<div style="' . esc_attr( $box_style ) . 'text-align:' . esc_attr( $alignment ) . '">' . ( ! empty( $block['label'] ) ? '<p style="margin:0 0 8px;color:' . esc_attr( $text_color ) . ';font:15px/1.4 ' . $font . '">' . esc_html( $block['label'] ) . '</p>' : '' ) . $icons . '</div>';
 			} elseif ( 'image' === $type && ! empty( $block['url'] ) ) {
 				$unit = isset( $block['width_unit'] ) && 'px' === $block['width_unit'] ? 'px' : '%';
-				$image = '<img src="' . esc_url( $block['url'] ) . '" alt="' . esc_attr( $block['alt'] ) . '" style="display:block;width:100%;max-width:100%;height:auto;border:0">';
+				$image = self::single_image_html( $block );
 				$body .= '<p style="' . esc_attr( $box_style ) . 'text-align:' . esc_attr( $alignment ) . '"><span style="position:relative;display:inline-block;width:' . absint( $block['width'] ?? 100 ) . $unit . ';max-width:100%">' . self::link_image( $image, $block['link'] ?? '' ) . self::caption_html( $block, $font ) . '</span></p>';
 			} elseif ( 'video' === $type && ! empty( $block['url'] ) ) {
 				$thumbnail = $block['thumbnail_url'] ?? '';

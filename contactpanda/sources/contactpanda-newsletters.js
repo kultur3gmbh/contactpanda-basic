@@ -470,6 +470,61 @@
 		});
 		return template.innerHTML;
 	}
+	var imagePresets = ['1:1', '4:3', '3:2', '16:9', '4:5', '3:4', '2:3', '9:16'];
+	function validRatio(value) {
+		if (!/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(value)) return false;
+		var parts = value.split(':').map(Number);
+		return Math.max.apply(null, parts) <= 10 * Math.min.apply(null, parts);
+	}
+	function cropNumber(block, key) {
+		var zoom = key === 'crop_zoom';
+		var value = parseInt(block[key], 10);
+		return isNaN(value) ? (zoom ? 100 : 50) : Math.max(zoom ? 100 : 0, Math.min(zoom ? 300 : 100, value));
+	}
+	function singleImagePreview(block) {
+		var style = '';
+		if (validRatio(block.image_ratio)) {
+			var position = cropNumber(block, 'crop_x') + '% ' + cropNumber(block, 'crop_y') + '%';
+			style = 'aspect-ratio:' + block.image_ratio.replace(':', '/') + ';object-fit:cover;object-position:' +
+				position + ';transform-origin:' + position + ';transform:scale(' + cropNumber(block, 'crop_zoom') / 100 + ')';
+		}
+		return '<span style="display:block;overflow:hidden"><img style="display:block;width:100%;height:auto;' +
+			style + '" src="' + escapeHtml(block.url) + '" alt="' + escapeHtml(block.alt) + '"></span>';
+	}
+	function imageCropFields(block) {
+		var ratio = validRatio(block.image_ratio) ? block.image_ratio : 'original';
+		var custom = ratio !== 'original' && imagePresets.indexOf(ratio) < 0;
+		var options = [['original', i18n.originalFormat]].concat(imagePresets.map(function (r) {
+			return [r, r];
+		}), [['custom', i18n.cropCustom]]);
+		inspector.appendChild(field(i18n.imageRatio, 'select', custom ? 'custom' : ratio, function (value) {
+			block.image_ratio = value === 'custom' ? '5:4' : value;
+			renderInspector();
+		}, options));
+		if (ratio === 'original') return;
+		if (custom) {
+			var item = field(i18n.cropRatio, 'text', ratio, function (value) {
+				value = value.trim();
+				input.setCustomValidity(validRatio(value) ? '' : i18n.cropRatio);
+				if (validRatio(value)) block.image_ratio = value;
+			});
+			var input = item.querySelector('input');
+			inspector.appendChild(item);
+		}
+		[['crop_x', i18n.cropX], ['crop_y', i18n.cropY], ['crop_zoom', i18n.cropZoom]].forEach(function (pair) {
+			var key = pair[0], zoom = key === 'crop_zoom';
+			var slider = field(pair[1], 'range', cropNumber(block, key), function (value) {
+				block[key] = Number(value);
+				title.textContent = pair[1] + ' ' + value + '%';
+			});
+			var control = slider.querySelector('input'), title = slider.querySelector('span');
+			control.max = zoom ? 300 : 100;
+			control.min = zoom ? 100 : 0;
+			control.value = cropNumber(block, key);
+			title.textContent = pair[1] + ' ' + control.value + '%';
+			inspector.appendChild(slider);
+		});
+	}
 	function imageRatio(value) {
 		return value === '4:5'
 			? '4/5'
@@ -861,12 +916,7 @@
 				? '<span class="contactpanda-single-image-preview" style="width:' +
 						block.width +
 						block.width_unit +
-						';max-width:100%"><img src="' +
-						escapeHtml(block.url) +
-						'" alt="' +
-						escapeHtml(block.alt) +
-						'">' +
-						captionMarkup(block) +
+						';max-width:100%">' + singleImagePreview(block) + captionMarkup(block) +
 						'</span>'
 				: '<div class="contactpanda-image-placeholder"><span class="dashicons dashicons-format-image"></span>' +
 						label('image') +
@@ -2008,6 +2058,7 @@
 					block.alt = value;
 				}),
 			);
+			imageCropFields(block);
 			inspector.appendChild(
 				field(i18n.imageLink, 'url', block.link || '', function (value) {
 					block.link = value;

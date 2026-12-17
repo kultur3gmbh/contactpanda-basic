@@ -10296,3 +10296,21 @@ msgstr "E-Mail senden und Adresse kopieren stehen direkt nebeneinander."
 
 msgid "Update failed."
 msgstr "Die Änderung konnte nicht gespeichert werden."
+
+msgid "Individual newsletter images now keep their selected aspect ratio, position and zoom across screen sizes."
+msgstr "Einzelbilder im Newsletter behalten das gewählte Seitenverhältnis, die Position und den Zoom auf allen Bildschirmgrößen."
+
+msgid "Custom ratio"
+msgstr "Eigenes Verhältnis"
+
+msgid "Width:height (e.g. 5:4)"
+msgstr "Breite:Höhe (z. B. 5:4)"
+
+msgid "Horizontal position"
+msgstr "Horizontale Position"
+
+msgid "Vertical position"
+msgstr "Vertikale Position"
+
+msgid "Image zoom"
+msgstr "Bildzoom"

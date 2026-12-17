@@ -655,3 +655,21 @@ msgstr "Les boutons pour envoyer un e-mail et copier l’adresse sont côte à c
 
 msgid "Update failed."
 msgstr "La modification n’a pas pu être enregistrée."
+
+msgid "Individual newsletter images now keep their selected aspect ratio, position and zoom across screen sizes."
+msgstr "Les images individuelles de la newsletter conservent le format, la position et le zoom choisis sur tous les écrans."
+
+msgid "Custom ratio"
+msgstr "Format personnalisé"
+
+msgid "Width:height (e.g. 5:4)"
+msgstr "Largeur:hauteur (ex. 5:4)"
+
+msgid "Horizontal position"
+msgstr "Position horizontale"
+
+msgid "Vertical position"
+msgstr "Position verticale"
+
+msgid "Image zoom"
+msgstr "Zoom de l’image"

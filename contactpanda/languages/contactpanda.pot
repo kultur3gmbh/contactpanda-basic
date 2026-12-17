@@ -11318,3 +11318,21 @@ msgstr ""
 
 msgid "Update failed."
 msgstr ""
+
+msgid "Individual newsletter images now keep their selected aspect ratio, position and zoom across screen sizes."
+msgstr ""
+
+msgid "Custom ratio"
+msgstr ""
+
+msgid "Width:height (e.g. 5:4)"
+msgstr ""
+
+msgid "Horizontal position"
+msgstr ""
+
+msgid "Vertical position"
+msgstr ""
+
+msgid "Image zoom"
+msgstr ""
