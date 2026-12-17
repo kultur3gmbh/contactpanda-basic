@@ -28,10 +28,10 @@
     {
       "runtime": "assets/contactpanda-newsletters.js",
       "readable": "sources/contactpanda-newsletters.js",
-      "sha256": "ebde44e0bc1d71694f92df1f08608d5fa22fb3c41c427f4665a1eba2b7e4e1d4",
+      "sha256": "2723820c10e58c9d1e272cc31b61d201cf924a358b754bd4b5eb84a0586eb9a6",
       "syntax_tree_matches": true,
-      "runtime_sha256": "ebde44e0bc1d71694f92df1f08608d5fa22fb3c41c427f4665a1eba2b7e4e1d4",
-      "readable_sha256": "db91fe26933af7b90a2c5ce5f1e1fdb2bcdce9c2a3982a3ad534e8ff5401ff85"
+      "runtime_sha256": "2723820c10e58c9d1e272cc31b61d201cf924a358b754bd4b5eb84a0586eb9a6",
+      "readable_sha256": "0f323feee642e5262e05699aa34a09b14d1644b3caac390c321ff2a314b04c6c"
     },
     {
       "runtime": "assets/contactpanda-selections.js",

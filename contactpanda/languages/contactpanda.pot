@@ -11336,3 +11336,6 @@ msgstr ""
 
 msgid "Image zoom"
 msgstr ""
+
+msgid "Newsletter galleries keep their image proportions and caption positions on desktop, tablet and mobile."
+msgstr ""

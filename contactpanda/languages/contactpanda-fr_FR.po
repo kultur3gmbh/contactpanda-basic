@@ -673,3 +673,6 @@ msgstr "Position verticale"
 
 msgid "Image zoom"
 msgstr "Zoom de l’image"
+
+msgid "Newsletter galleries keep their image proportions and caption positions on desktop, tablet and mobile."
+msgstr "Les galeries de newsletter conservent les proportions des images et la position des légendes sur ordinateur, tablette et mobile."

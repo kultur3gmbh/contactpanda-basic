@@ -558,7 +558,7 @@
 		var style =
 			block.layout === 'masonry'
 				? 'columns:' + block.columns + ';column-gap:8px'
-				: 'display:grid;grid-template-columns:repeat(' + block.columns + ',minmax(0,1fr));gap:8px';
+				: 'display:grid;align-items:start;grid-template-columns:repeat(' + block.columns + ',minmax(0,1fr));gap:8px';
 		return (
 			'<div class="contactpanda-gallery-preview is-' +
 			block.layout +
@@ -573,7 +573,7 @@
 								imageRatio(block.image_ratio) +
 								';object-fit:' +
 								block.image_fit +
-								';height:100%;'
+								';height:auto;'
 							: 'height:auto;';
 					return (
 						'<span class="contactpanda-gallery-preview-item" style="' +

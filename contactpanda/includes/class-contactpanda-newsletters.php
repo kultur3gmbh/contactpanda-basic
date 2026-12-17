@@ -1471,7 +1471,7 @@ final class ContactPanda_Basic_Newsletters {
 		if ( 'outside' === $position ) return '<span class="contactpanda-email-caption is-outside" style="display:block;box-sizing:border-box;margin-top:6px;padding:5px 9px;background:' . self::sanitize_css_color( $source['caption_background'] ?? '', 'rgba(0,0,0,0.65)' ) . ';color:' . self::sanitize_css_color( $source['caption_color'] ?? '', '#ffffff' ) . ';border-radius:' . absint( $source['caption_radius'] ?? 4 ) . 'px;font:' . esc_attr( $source['caption_weight'] ?? '600' ) . ' ' . absint( $source['caption_size'] ?? 14 ) . 'px/1.25 ' . esc_attr( $font ) . ';text-align:center;text-transform:' . ( ! empty( $source['caption_uppercase'] ) ? 'uppercase' : 'none' ) . '">' . esc_html( $source['caption'] ) . '</span>';
 		$position_style = 'top' === $position ? 'top:5px;' : ( 'center' === $position ? 'top:50%;transform:translate(-50%,-50%);' : 'bottom:5px;' );
 		$transform = 'center' === $position ? '' : 'transform:translateX(-50%);';
-		return '<span class="contactpanda-email-caption" style="position:absolute;z-index:2;left:50%;' . esc_attr( $position_style . $transform ) . 'display:inline-block;box-sizing:border-box;max-width:calc(100% - 10px);padding:5px 9px;background:' . self::sanitize_css_color( $source['caption_background'] ?? '', 'rgba(0,0,0,0.65)' ) . ';color:' . self::sanitize_css_color( $source['caption_color'] ?? '', '#ffffff' ) . ';border-radius:' . absint( $source['caption_radius'] ?? 4 ) . 'px;font:' . esc_attr( $source['caption_weight'] ?? '600' ) . ' ' . absint( $source['caption_size'] ?? 14 ) . 'px/1.25 ' . esc_attr( $font ) . ';text-align:center;text-transform:' . ( ! empty( $source['caption_uppercase'] ) ? 'uppercase' : 'none' ) . ';white-space:normal">' . esc_html( $source['caption'] ) . '</span>';
+		return '<span class="contactpanda-email-caption" style="position:absolute;z-index:2;left:50%;' . esc_attr( $position_style . $transform ) . 'display:inline-block;box-sizing:border-box;max-width:calc(100% - 10px);overflow-wrap:anywhere;padding:5px 9px;background:' . self::sanitize_css_color( $source['caption_background'] ?? '', 'rgba(0,0,0,0.65)' ) . ';color:' . self::sanitize_css_color( $source['caption_color'] ?? '', '#ffffff' ) . ';border-radius:' . absint( $source['caption_radius'] ?? 4 ) . 'px;font:' . esc_attr( $source['caption_weight'] ?? '600' ) . ' ' . absint( $source['caption_size'] ?? 14 ) . 'px/1.25 ' . esc_attr( $font ) . ';text-align:center;text-transform:' . ( ! empty( $source['caption_uppercase'] ) ? 'uppercase' : 'none' ) . ';white-space:normal">' . esc_html( $source['caption'] ) . '</span>';
 	}
 
 	private static function image_crop_settings( $block ) {
@@ -1518,12 +1518,14 @@ final class ContactPanda_Basic_Newsletters {
 		return ! is_wp_error( $saved ) && is_file( $target ) ? $url : '';
 	}
 
-	private static function single_image_html( $block ) {
+	private static function single_image_html( $block, $contain = false ) {
 		$crop = self::image_crop_settings( $block );
 		$fixed = 'original' !== $crop['image_ratio'];
-		$url = $fixed ? self::cropped_media_url( $block, $crop ) : '';
+		$url = $fixed && ! $contain ? self::cropped_media_url( $block, $crop ) : '';
 		$style = 'display:block;width:100%;max-width:100%;height:auto;border:0';
-		if ( $fixed && ! $url ) {
+		if ( $fixed && $contain ) {
+			$style .= ';aspect-ratio:' . str_replace( ':', '/', $crop['image_ratio'] ) . ';object-fit:contain';
+		} elseif ( $fixed && ! $url ) {
 			$position = $crop['crop_x'] . '% ' . $crop['crop_y'] . '%';
 			$style .= ';aspect-ratio:' . str_replace( ':', '/', $crop['image_ratio'] ) . ';object-fit:cover;object-position:' . $position . ';transform-origin:' . $position . ';transform:scale(' . ( $crop['crop_zoom'] / 100 ) . ')';
 		}
@@ -1596,14 +1598,12 @@ final class ContactPanda_Basic_Newsletters {
 				$gallery_class = 'contactpanda-gallery-' . sanitize_html_class( $block['id'] ?? wp_generate_uuid4() );
 				$responsive_css .= '@media only screen and (max-width:900px){.' . $gallery_class . ' .contactpanda-gallery-item{width:' . ( 100 / $tablet_columns ) . '%!important}.' . $gallery_class . '.is-masonry{column-count:' . $tablet_columns . '!important}}';
 				$responsive_css .= '@media only screen and (max-width:600px){.' . $gallery_class . ' .contactpanda-gallery-item{width:' . ( 100 / $mobile_columns ) . '%!important}.' . $gallery_class . '.is-masonry{column-count:' . $mobile_columns . '!important}}';
-				$cell_width = max( 120, (int) floor( ( absint( $settings['container_width'] ?? 600 ) - 16 ) / $columns ) );
-				$ratio = array( '4:5' => 1.25, '4:3' => .75, '16:9' => .5625, '1:1' => 1 )[ $block['image_ratio'] ?? '1:1' ] ?? 1;
-				$fixed_height = max( 90, (int) round( $cell_width * $ratio ) );
-				$image_html = static function ( $image ) use ( $block, $fixed_height, $font ) {
+				$image_html = static function ( $image ) use ( $block, $font ) {
 					$fixed = 'fixed' === ( $block['image_format'] ?? 'fixed' );
-					$attributes = $fixed ? ' height="' . absint( $fixed_height ) . '"' : '';
-					$style = 'display:block;width:100%;max-width:100%;' . ( $fixed ? 'height:' . absint( $fixed_height ) . 'px;object-fit:' . ( 'contain' === ( $block['image_fit'] ?? '' ) ? 'contain' : 'cover' ) . ';' : 'height:auto;' ) . 'border:0';
-					$html = '<span style="position:relative;display:block"><img src="' . esc_url( $image['url'] ) . '" alt="' . esc_attr( $image['alt'] ) . '"' . $attributes . ' style="' . esc_attr( $style ) . '">' . self::caption_html( $image, $font ) . '</span>';
+					$ratio = $block['image_ratio'] ?? '1:1';
+					$image['image_ratio'] = $fixed && in_array( $ratio, array( '1:1', '4:5', '4:3', '16:9' ), true ) ? $ratio : ( $fixed ? '1:1' : 'original' );
+					$contain = 'contain' === ( $block['image_fit'] ?? 'cover' );
+					$html = '<span style="position:relative;display:block">' . self::single_image_html( $image, $contain ) . self::caption_html( $image, $font ) . '</span>';
 					return self::link_image( $html, $image['link'] ?? '' );
 				};
 				if ( 'masonry' === ( $block['layout'] ?? 'grid' ) ) { $body .= '<div class="' . esc_attr( $gallery_class ) . ' is-masonry" style="' . esc_attr( $box_style ) . 'column-count:' . absint( $columns ) . ';column-gap:8px">'; foreach ( $block['images'] as $image ) $body .= '<div style="break-inside:avoid;margin:0 0 8px">' . $image_html( $image ) . '</div>'; $body .= '</div>'; }
@@ -1646,7 +1646,7 @@ final class ContactPanda_Basic_Newsletters {
 			ob_start(); do_action( 'woocommerce_email_header', '', null ); echo '<!--contactpanda-content-start-->' . wp_kses_post( $body ) . '<!--contactpanda-content-end-->'; echo '<div style="margin-top:28px;padding-top:18px;border-top:1px solid #dfe5eb;text-align:center;color:#6b7785;font:11px/1.5 ' . esc_attr( $font ) . '">' . wp_kses_post( $footer ) . '</div>'; do_action( 'woocommerce_email_footer', null ); return (string) ob_get_clean(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce owns these integration hooks; renaming them would break email/order rendering.
 		}
 		$logo = $settings['logo_url'] ? '<p style="margin:0 0 24px;text-align:center"><img src="' . esc_url( $settings['logo_url'] ) . '" alt="' . esc_attr( $settings['company_name'] ) . '" style="display:inline-block;max-width:220px;max-height:90px;width:auto;height:auto"></p>' : '';
-		$mobile_css = '@media only screen and (max-width:600px){body.contactpanda-email-body{padding:10px!important;background:' . esc_attr( $settings['body_color'] ) . '!important}.contactpanda-email-container{border-radius:0!important}.contactpanda-email-content{padding:18px 10px!important}.contactpanda-email-footer{padding:15px 10px!important}.contactpanda-product-cell,.contactpanda-post-cell,.contactpanda-event-cell,.contactpanda-column-cell{display:block!important;width:100%!important;box-sizing:border-box!important}.contactpanda-video-provider-email{display:none!important}.contactpanda-email-video-link{display:block!important;width:100%!important;max-width:100%!important;text-align:center!important}.contactpanda-email-video-button{display:block!important;box-sizing:border-box!important;width:100%!important}.contactpanda-email-caption{position:static!important;left:auto!important;top:auto!important;bottom:auto!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;transform:none!important;box-sizing:border-box!important}}';
+		$mobile_css = '@media only screen and (max-width:600px){body.contactpanda-email-body{padding:10px!important;background:' . esc_attr( $settings['body_color'] ) . '!important}.contactpanda-email-container{border-radius:0!important}.contactpanda-email-content{padding:18px 10px!important}.contactpanda-email-footer{padding:15px 10px!important}.contactpanda-product-cell,.contactpanda-post-cell,.contactpanda-event-cell,.contactpanda-column-cell{display:block!important;width:100%!important;box-sizing:border-box!important}.contactpanda-video-provider-email{display:none!important}.contactpanda-email-video-link{display:block!important;width:100%!important;max-width:100%!important;text-align:center!important}.contactpanda-email-video-button{display:block!important;box-sizing:border-box!important;width:100%!important}}';
 		return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' . $responsive_css . $mobile_css . '</style><title></title></head><body class="contactpanda-email-body" style="margin:0;background:' . esc_attr( $settings['background_color'] ) . ';padding:24px"><div style="display:none;max-height:0;overflow:hidden;opacity:0">' . esc_html( $preview_text ) . '</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center"><table class="contactpanda-email-container" role="presentation" width="' . absint( $settings['container_width'] ) . '" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:' . absint( $settings['container_width'] ) . 'px;background:' . esc_attr( $settings['body_color'] ) . ';border-radius:8px"><tr><td class="contactpanda-email-content" style="padding:36px">' . $logo . '<!--contactpanda-content-start-->' . $body . '<!--contactpanda-content-end--></td></tr><tr><td class="contactpanda-email-footer" style="padding:18px 36px;border-top:1px solid #dfe5eb;background:#f7f8fa;text-align:center;color:#6b7785;font:11px/1.5 ' . $font . '">' . $footer . '</td></tr></table></td></tr></table></body></html>';
 	}
 
