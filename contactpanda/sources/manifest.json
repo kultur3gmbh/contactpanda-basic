@@ -29,7 +29,9 @@
       "runtime": "assets/contactpanda-newsletters.js",
       "readable": "sources/contactpanda-newsletters.js",
       "sha256": "3222b9c559a66d054f483de90c1f642330d19ac282315d539de382cf9c98c8ea",
-      "syntax_tree_matches": true
+      "syntax_tree_matches": true,
+      "runtime_sha256": "6678b20e3a28f8424cf0a6168a4b44a0777499560ceb1dbcc20ecf825820288d",
+      "readable_sha256": "8587624040ebc1affa05af066f61575c3f4de32b244e8a433bd8c8f35a99b7ff"
     },
     {
       "runtime": "assets/contactpanda-selections.js",
@@ -47,7 +49,9 @@
       "runtime": "assets/panda-rich-text.js",
       "readable": "sources/panda-rich-text.js",
       "sha256": "ebec8ce7d2ca066e899d1066ded6386efbf77bc1eccb25ef2947985dc2ab6fcb",
-      "syntax_tree_matches": true
+      "syntax_tree_matches": true,
+      "runtime_sha256": "16706bbbebb576af57b980a6d84fda7c37b1fb3a8a88d902371f5df03b9cbc5d",
+      "readable_sha256": "16706bbbebb576af57b980a6d84fda7c37b1fb3a8a88d902371f5df03b9cbc5d"
     }
   ]
 }

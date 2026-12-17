@@ -582,7 +582,7 @@
 				block.content = html;
 				sync();
 				renderCanvas();
-			}, {inline:true,label:i18n.content});
+			}, {inline:true,label:i18n.content,items:Array.from(document.querySelectorAll('.contactpanda-newsletter-placeholder-list > span'),el=>({code:el.querySelector('code').textContent,label:el.querySelector('span').textContent,category:'Newsletter'}))});
 			inspector.appendChild(field(i18n.headingLevel, 'select', block.level, function (value) { block.level = value; }, [['h1','H1'],['h2','H2'],['h3','H3'],['h4','H4'],['h5','H5'],['h6','H6']]));
 			inspector.appendChild(colorField(i18n.textColor, block.text_color || '#39495a', function (value) { block.text_color = value; }));
 			inspector.appendChild(alignmentField(block));
@@ -592,7 +592,7 @@
 				block.content = html;
 				sync();
 				renderCanvas();
-			}, {label:i18n.content});
+			}, {label:i18n.content,items:Array.from(document.querySelectorAll('.contactpanda-newsletter-placeholder-list > span'),el=>({code:el.querySelector('code').textContent,label:el.querySelector('span').textContent,category:'Newsletter'}))});
 			inspector.appendChild(alignmentField(block));
 		} else if (block.type === 'image') {
 			inspector.appendChild(imagePickerField(i18n.image, block.url, block.attachment_id, function (image) { block.url = image ? image.url : ''; block.attachment_id = image ? image.id : 0; if (image && !block.alt) block.alt = image.alt || ''; render(); })); inspector.appendChild(field(i18n.alternativeText, 'text', block.alt, function (value) { block.alt = value; }));

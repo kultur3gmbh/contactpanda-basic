@@ -1956,7 +1956,7 @@
 					sync();
 					renderCanvas();
 				},
-				{ inline: true, label: i18n.content },
+				{ inline: true, label:i18n.content,items:Array.from(document.querySelectorAll('.contactpanda-newsletter-placeholder-list > span'),el=>({code:el.querySelector('code').textContent,label:el.querySelector('span').textContent,category:'Newsletter'}))},
 			);
 			inspector.appendChild(
 				field(
@@ -1991,7 +1991,7 @@
 					sync();
 					renderCanvas();
 				},
-				{ label: i18n.content },
+				{ label:i18n.content,items:Array.from(document.querySelectorAll('.contactpanda-newsletter-placeholder-list > span'),el=>({code:el.querySelector('code').textContent,label:el.querySelector('span').textContent,category:'Newsletter'}))},
 			);
 			inspector.appendChild(alignmentField(block));
 		} else if (block.type === 'image') {
