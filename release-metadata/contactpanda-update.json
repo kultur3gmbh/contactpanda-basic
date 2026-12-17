@@ -1,0 +1,8 @@
+{
+  "slug": "contactpanda",
+  "version": "0.9.138",
+  "requires": "6.4",
+  "requires_php": "7.4",
+  "tested": "7.1",
+  "sha256": "f6e7813044ab566dfee7f4cd946ea0b9d1916146cd8f35f0a1cc735a766728c7"
+}
