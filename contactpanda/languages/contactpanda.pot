@@ -11339,3 +11339,6 @@ msgstr ""
 
 msgid "Newsletter galleries keep their image proportions and caption positions on desktop, tablet and mobile."
 msgstr ""
+
+msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
+msgstr ""

@@ -28,10 +28,10 @@
     {
       "runtime": "assets/contactpanda-newsletters.js",
       "readable": "sources/contactpanda-newsletters.js",
-      "sha256": "2723820c10e58c9d1e272cc31b61d201cf924a358b754bd4b5eb84a0586eb9a6",
+      "sha256": "8ffb24f632c9753bd95cec5d706306b971c864afa689e5176e42770b107de984",
       "syntax_tree_matches": true,
-      "runtime_sha256": "2723820c10e58c9d1e272cc31b61d201cf924a358b754bd4b5eb84a0586eb9a6",
-      "readable_sha256": "0f323feee642e5262e05699aa34a09b14d1644b3caac390c321ff2a314b04c6c"
+      "runtime_sha256": "8ffb24f632c9753bd95cec5d706306b971c864afa689e5176e42770b107de984",
+      "readable_sha256": "d61f8b12e1a2fbb09ba64f51d7c67ec13800b71ed63b026ba614b6ab995e700f"
     },
     {
       "runtime": "assets/contactpanda-selections.js",
@@ -48,10 +48,10 @@
     {
       "runtime": "assets/panda-rich-text.js",
       "readable": "sources/panda-rich-text.js",
-      "sha256": "ebec8ce7d2ca066e899d1066ded6386efbf77bc1eccb25ef2947985dc2ab6fcb",
+      "sha256": "037dfe6def1128852bb8caf2daad732a164a11db5c5744c1e3f95a2fbcb1f0d1",
       "syntax_tree_matches": true,
-      "runtime_sha256": "16706bbbebb576af57b980a6d84fda7c37b1fb3a8a88d902371f5df03b9cbc5d",
-      "readable_sha256": "16706bbbebb576af57b980a6d84fda7c37b1fb3a8a88d902371f5df03b9cbc5d"
+      "runtime_sha256": "037dfe6def1128852bb8caf2daad732a164a11db5c5744c1e3f95a2fbcb1f0d1",
+      "readable_sha256": "037dfe6def1128852bb8caf2daad732a164a11db5c5744c1e3f95a2fbcb1f0d1"
     }
   ]
 }

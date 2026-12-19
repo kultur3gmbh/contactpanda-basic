@@ -676,3 +676,6 @@ msgstr "Zoom de l’image"
 
 msgid "Newsletter galleries keep their image proportions and caption positions on desktop, tablet and mobile."
 msgstr "Les galeries de newsletter conservent les proportions des images et la position des légendes sur ordinateur, tablette et mobile."
+
+msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
+msgstr "La gomme nettoie la sélection ou le bloc entier. Les aperçus affichent le champ produit choisi et les noms sont lisibles dans la recherche."

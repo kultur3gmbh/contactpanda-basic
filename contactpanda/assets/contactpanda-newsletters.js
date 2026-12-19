@@ -9,6 +9,7 @@
 	var postFilters = config.postFilters || {types: []};
 	var productPreviewCache = {};
 	var productPreviewTimers = {};
+	var productRequests = new WeakMap();
 	document.querySelectorAll('.contactpanda-archive-template').forEach(function (archiveForm) {
 		archiveForm.addEventListener('submit', function (event) { if (!window.confirm(i18n.confirmArchive)) event.preventDefault(); });
 	});
@@ -238,12 +239,14 @@
 	}
 	function loadProductPreview(block) {
 		if (!config.woocommerce || block.type !== 'products') return;
+		const request = {};
+		productRequests.set(block, request);
 		window.clearTimeout(productPreviewTimers[block.id]);
 		productPreviewTimers[block.id] = window.setTimeout(function () {
 			var data = new FormData(); data.append('action', 'contactpanda_newsletter_products'); data.append('nonce', config.nonce); data.append('block', JSON.stringify(block));
 			fetch(config.ajaxUrl, {method: 'POST', credentials: 'same-origin', body: data}).then(function (response) { return response.json(); }).then(function (result) {
-				refreshProductPreview(block, result.success && result.data ? result.data.products || [] : []);
-			}).catch(function () { refreshProductPreview(block, []); });
+				if (productRequests.get(block) === request) refreshProductPreview(block, result.success && result.data ? result.data.products || [] : []);
+			}).catch(function () { if (productRequests.get(block) === request) refreshProductPreview(block, []); });
 		}, 250);
 	}
 	function isInlineBlock(block) {

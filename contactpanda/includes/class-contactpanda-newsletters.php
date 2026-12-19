@@ -585,7 +585,7 @@ final class ContactPanda_Basic_Newsletters {
 			$start = (string) get_post_meta( $post->ID, '_EventStartDate', true );
 			$end = (string) get_post_meta( $post->ID, '_EventEndDate', true );
 			return array(
-				'id' => (int) $post->ID, 'name' => get_the_title( $post ),
+				'id' => (int) $post->ID, 'name' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 				'image' => get_the_post_thumbnail_url( $post, 'large' ) ?: '',
 				'start' => $start, 'end' => $end,
 				'location' => function_exists( 'tribe_get_venue' ) ? (string) tribe_get_venue( $post->ID ) : '',
@@ -626,7 +626,7 @@ final class ContactPanda_Basic_Newsletters {
 				'name'       => $object->labels->name,
 				'taxonomy'   => $taxonomy,
 				'categories' => is_wp_error( $terms ) ? array() : array_map( static function ( $term ) { return array( 'id' => (int) $term->term_id, 'name' => $term->name ); }, $terms ),
-				'posts'      => array_map( static function ( $post ) use ( $taxonomy ) { $term_ids = $taxonomy ? wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) ) : array(); return array( 'id' => (int) $post->ID, 'name' => get_the_title( $post ), 'image' => get_the_post_thumbnail_url( $post, 'medium' ) ?: '', 'excerpt' => wp_trim_words( wp_strip_all_tags( get_the_excerpt( $post ) ), 24 ), 'term_ids' => is_wp_error( $term_ids ) ? array() : array_map( 'intval', $term_ids ) ); }, $posts ),
+				'posts'      => array_map( static function ( $post ) use ( $taxonomy ) { $term_ids = $taxonomy ? wp_get_post_terms( $post->ID, $taxonomy, array( 'fields' => 'ids' ) ) : array(); return array( 'id' => (int) $post->ID, 'name' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), 'image' => get_the_post_thumbnail_url( $post, 'medium' ) ?: '', 'excerpt' => wp_trim_words( wp_strip_all_tags( get_the_excerpt( $post ) ), 24 ), 'term_ids' => is_wp_error( $term_ids ) ? array() : array_map( 'intval', $term_ids ) ); }, $posts ),
 			);
 		}
 		return array( 'types' => $output );
@@ -650,7 +650,11 @@ final class ContactPanda_Basic_Newsletters {
 		foreach ( wc_get_attribute_taxonomies() as $attribute ) {
 			$fields[ wc_attribute_taxonomy_name( $attribute->attribute_name ) ] = $attribute->attribute_label ?: $attribute->attribute_name;
 		}
+		// AJAX and scheduled sends can run before the optional provider hooks are registered.
 		$provider_fields = apply_filters( 'pandawoo_pro_dynamic_fields', array() );
+		if ( ! isset( $provider_fields['product.provider.attribution'] ) && function_exists( 'pandawoo_suite_load_module' ) && pandawoo_suite_load_module( 'contributors' ) && is_callable( array( 'PandaWoo_Pro_Contributors', 'dynamic_fields' ) ) ) {
+			$provider_fields = PandaWoo_Pro_Contributors::dynamic_fields( $provider_fields );
+		}
 		foreach ( array( 'product.provider.attribution', 'product.provider.company', 'product.provider.website' ) as $key ) {
 			if ( isset( $provider_fields[ $key ] ) ) $fields[ $key ] = $provider_fields[ $key ];
 		}
@@ -661,16 +665,25 @@ final class ContactPanda_Basic_Newsletters {
 	}
 
 	private static function product_field_text( $product, $key ) {
-		if ( ! $key || ! isset( self::product_fields()[ $key ] ) ) return '';
+		$fields = self::product_fields();
+		if ( ! $key || ! isset( $fields[ $key ] ) ) return '';
 		if ( 0 === strpos( $key, 'meta.' ) ) {
-			$value = $product->get_meta( substr( $key, 5 ), true );
-			return is_scalar( $value ) && '' !== (string) $value ? self::product_fields()[ $key ] . ': ' . wp_strip_all_tags( (string) $value ) : '';
+			$meta_key = substr( $key, 5 );
+			// PandaWoo exposes public virtual fields through the WordPress metadata API.
+			$value = 0 === strpos( $meta_key, 'pandawoo_' ) ? get_post_meta( $product->get_id(), $meta_key, true ) : $product->get_meta( $meta_key, true );
+			$text = is_scalar( $value ) ? trim( html_entity_decode( wp_strip_all_tags( (string) $value ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
+			return '' !== $text ? $fields[ $key ] . ': ' . $text : '';
 		}
 		if ( 0 === strpos( $key, 'pa_' ) ) {
 			$value = $product->get_attribute( $key );
 			return '' === $value ? '' : wc_attribute_label( $key ) . ': ' . $value;
 		}
-		return html_entity_decode( wp_strip_all_tags( apply_filters( 'pandawoo_pro_dynamic_value', '', $key, array( 'product_id' => $product->get_id() ) ) ), ENT_QUOTES, 'UTF-8' );
+		$context = array( 'product_id' => $product->get_id() );
+		$value = apply_filters( 'pandawoo_pro_dynamic_value', '', $key, $context );
+		if ( '' === $value && 0 === strpos( $key, 'product.provider.' ) && ! has_filter( 'pandawoo_pro_dynamic_value', array( 'PandaWoo_Pro_Contributors', 'dynamic_value' ) ) && is_callable( array( 'PandaWoo_Pro_Contributors', 'dynamic_value' ) ) ) {
+			$value = PandaWoo_Pro_Contributors::dynamic_value( '', $key, $context );
+		}
+		return trim( html_entity_decode( wp_strip_all_tags( (string) $value ), ENT_QUOTES, 'UTF-8' ) );
 	}
 
 	public static function product_choices() {
@@ -685,7 +698,7 @@ final class ContactPanda_Basic_Newsletters {
 			$posts = array_merge( get_posts( $args ), $posts );
 		}
 		$result = array();
-		foreach ( $posts as $post ) $result[ $post->ID ] = array( 'id' => $post->ID, 'name' => get_the_title( $post ) );
+		foreach ( $posts as $post ) $result[ $post->ID ] = array( 'id' => $post->ID, 'name' => html_entity_decode( get_the_title( $post ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		wp_send_json_success( array_values( $result ) );
 	}
 
@@ -1214,12 +1227,12 @@ final class ContactPanda_Basic_Newsletters {
 		$blocks = self::sanitize_blocks( wp_json_encode( array( isset( $_POST['block'] ) && is_string( $_POST['block'] ) ? json_decode( wp_unslash( $_POST['block'] ), true ) : array() ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- String-only JSON goes through sanitize_blocks, which bounds the JSON and sanitizes each allowed block value, URL, CSS value and rich-text fragment.
 		$block = $blocks && 'products' === $blocks[0]['type'] ? $blocks[0] : array( 'type' => 'products', 'source' => 'latest', 'count' => 2 );
 		$products = array_map(
-			static function ( $product ) {
+			static function ( $product ) use ( $block ) {
 				$categories = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
 				$brands = array(); foreach ( array( 'product_brand', 'pwb-brand', 'yith_product_brand', 'pa_hersteller', 'pa_produzent' ) as $taxonomy ) { if ( taxonomy_exists( $taxonomy ) ) { $terms = wp_get_post_terms( $product->get_id(), $taxonomy, array( 'fields' => 'names' ) ); if ( ! is_wp_error( $terms ) && $terms ) { $brands = $terms; break; } } }
 				return array(
 					'id'    => $product->get_id(),
-					'name'  => $product->get_name(),
+					'name'  => html_entity_decode( $product->get_name(), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 					'image' => wp_get_attachment_image_url( $product->get_image_id(), 'woocommerce_thumbnail' ) ?: wc_placeholder_img_src( 'woocommerce_thumbnail' ),
 					'price' => html_entity_decode( wp_strip_all_tags( $product->get_price_html() ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
 					'extra' => self::product_field_text( $product, $block['extra_field'] ?? '' ),
@@ -1360,7 +1373,7 @@ final class ContactPanda_Basic_Newsletters {
 				$clean['producer_term_id'] = isset( $block['producer_term_id'] ) ? absint( $block['producer_term_id'] ) : 0;
 				$ids = isset( $block['product_ids'] ) && is_array( $block['product_ids'] ) ? array_map( 'absint', $block['product_ids'] ) : array();
 				$clean['product_ids'] = array_slice( array_values( array_filter( array_unique( $ids ) ) ), 0, 6 );
-				$clean['extra_field'] = preg_replace( '/[^a-z0-9._-]/', '', (string) ( $block['extra_field'] ?? '' ) );
+				$clean['extra_field'] = preg_replace( '/[^a-zA-Z0-9._-]/', '', (string) ( $block['extra_field'] ?? '' ) );
 				$clean['show_price'] = ! isset( $block['show_price'] ) || ! empty( $block['show_price'] );
 				$clean['show_categories'] = ! empty( $block['show_categories'] );
 				$clean['show_brands'] = ! empty( $block['show_brands'] );

@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.140
+Stable tag: 0.9.141
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,9 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.141 – 2026-12-19 =
+* Der Radiergummi bereinigt markierten Text oder den ganzen Textblock. Produktblöcke zeigen das gewählte Zusatzfeld auch in der Vorschau. Die Produktsuche zeigt lesbare Namen und Sonderzeichen.
 
 = 0.9.140 – 2026-12-17 =
 * Newsletter-Galerien behalten Bildproportionen und die Position der Beschriftungen auf Desktop, Tablet und Smartphone bei.

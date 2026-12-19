@@ -6026,7 +6026,7 @@ msgstr "Aussendung suchen"
 
 #: contactpanda/includes/class-contactpanda-segments.php:113
 msgid "Search products"
-msgstr "Suchen products"
+msgstr "Produkte suchen"
 
 #: contactpanda/includes/class-contactpanda-newsletter-campaigns.php:149
 msgid "Search saved searches"
@@ -10317,3 +10317,6 @@ msgstr "Bildzoom"
 
 msgid "Newsletter galleries keep their image proportions and caption positions on desktop, tablet and mobile."
 msgstr "Newsletter-Galerien behalten Bildproportionen und die Position der Beschriftungen auf Desktop, Tablet und Smartphone bei."
+
+msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
+msgstr "Der Radiergummi bereinigt markierten Text oder den ganzen Textblock. Produktblöcke zeigen das gewählte Zusatzfeld auch in der Vorschau. Die Produktsuche zeigt lesbare Namen und Sonderzeichen."

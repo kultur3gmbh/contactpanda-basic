@@ -25,7 +25,7 @@
 	document.head.append(css);
 	const selector = '[data-panda-code]';
 	const pattern =
-		/\{\{[^{}\n]+\}\}|\{[a-zA-Z_][\w.:-]*(?:\|[^{}\n]*)?\}|\[\/?[a-zA-Z_][\w:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^\]"'])*)?\/?\]/g;
+		/\{\{[^{}\n]+\}\}|\{(?:order_meta|item_meta|product_meta|variation_meta|user_meta):[^{}\r\n]{1,255}\}|\{[a-zA-Z_][\w.:-]*(?:\|[^{}\n]*)?\}|\[\/?[a-zA-Z_][\w:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^\]"'])*)?\/?\]/g;
 	function token(code) {
 		const chip = node('span', code);
 		chip.dataset.pandaCode = code;
@@ -80,7 +80,8 @@
 			if (value === html) return;
 			value = html || '';
 			const template = node('template');
-			template.innerHTML = value;
+			if(options.plain) template.content.append(document.createTextNode(value));
+			else template.innerHTML = value;
 			template.content
 				.querySelectorAll('script,style,iframe,object,embed,svg,math,base,link,meta')
 				.forEach((el) => el.remove());
@@ -121,9 +122,17 @@
 			select(saved);
 			return saved.cloneRange();
 		}
+		function readArea(){
+			if(!options.plain)return serialize(area);
+			const copy=area.cloneNode(true);
+			copy.querySelectorAll(selector).forEach(chip=>chip.replaceWith(document.createTextNode(chip.dataset.pandaCode)));
+			copy.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
+			copy.querySelectorAll('div,p').forEach(block=>block.prepend('\n'));
+			return copy.textContent;
+		}
 		function sync() {
 			remember();
-			labelTokens();value = serialize(area);
+			labelTokens();value = readArea();
 			change(value);
 		}
 		function insert(code) {
@@ -306,7 +315,96 @@
 				sync();
 			}
 		}
+		// Retain structure and atomic placeholders, never pasted styling or hidden code.
+		function cleanFragment(fragment) {
+			const clean = document.createDocumentFragment();
+			function walk(parent, input) {
+				for (const child of input.childNodes) {
+					if (child.nodeType === Node.TEXT_NODE) {
+						parent.append(document.createTextNode(child.data));
+						continue;
+					}
+					if (child.nodeType !== Node.ELEMENT_NODE) continue;
+					if (child.matches(selector)) {
+						parent.append(token(child.dataset.pandaCode));
+						continue;
+					}
+					if (child.matches('script,style,meta,link,iframe,object,embed,template,[hidden]') ||
+						child.style.display === 'none' || child.style.visibility === 'hidden') continue;
+					const tag = child.localName;
+					if (tag === 'br') parent.append(node('br'));
+					else if (/^(p|div|h[1-6]|li|blockquote|section|tr|pre|address)$/.test(tag)) {
+						const paragraph = node(/^(p|h[1-6]|pre|address)$/.test(tag) ? 'p' : 'div');
+						walk(paragraph, child);
+						if (!paragraph.childNodes.length) paragraph.append(node('br'));
+						parent.append(paragraph);
+					} else {
+						if (/^t[hd]$/.test(tag) && child.previousElementSibling) parent.append(' ');
+						walk(parent, child);
+					}
+				}
+			}
+			walk(clean, fragment);
+			return clean;
+		}
+		function eraseFormatting() {
+			if (!source.hidden) return;
+			remember();
+			const range = restore();
+			if (range.collapsed) range.selectNodeContents(area);
+			const whole = document.createRange();
+			whole.selectNodeContents(area);
+			const cleaned = cleanFragment(range.cloneContents());
+			const output = node('div');
+			// Split inline ancestors so an enclosing link or font cannot reapply its style.
+			const before = whole.cloneRange(), after = whole.cloneRange();
+			before.setEnd(range.startContainer, range.startOffset);
+			after.setStart(range.endContainer, range.endOffset);
+			const prefix = before.cloneContents(), suffix = after.cloneContents();
+			const hasText = part => part.textContent.length || part.querySelector('br,img,hr');
+			const start = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+			const line = start.closest('p,div,li,blockquote,h1,h2,h3,h4,h5,h6,td,th');
+			if (line && line !== area && area.contains(line) && line.contains(range.endContainer)) {
+				const left = document.createRange(), right = document.createRange();
+				left.selectNodeContents(line);
+				right.selectNodeContents(line);
+				left.setEnd(range.startContainer, range.startOffset);
+				right.setStart(range.endContainer, range.endOffset);
+				const a = left.cloneContents(), z = right.cloneContents();
+				const copy = area.cloneNode(true);
+				const index = Array.from(area.querySelectorAll('*')).indexOf(line);
+				const target = copy.querySelectorAll('*')[index];
+				target.replaceChildren();
+				const appendSide = side => {
+					for (const item of Array.from(side.querySelectorAll('b,i,strong,em,span,a,font,u')).reverse()) {
+						if (!hasText(item)) item.remove();
+					}
+					if (!hasText(side)) return;
+					const wrapper = node('span');
+					wrapper.style.cssText = line.style.cssText;
+					wrapper.className = line.className;
+					if (line.style.cssText || line.className) {
+						wrapper.append(side);
+						target.append(wrapper);
+					} else target.append(side);
+				};
+				appendSide(a);
+				target.append(cleaned);
+				appendSide(z);
+				target.removeAttribute('style');
+				target.removeAttribute('class');
+				output.append(...copy.childNodes);
+			} else {
+				if (hasText(prefix)) output.append(prefix);
+				output.append(cleaned);
+				if (hasText(suffix)) output.append(suffix);
+			}
+			select(whole);
+			document.execCommand('insertHTML', false, output.innerHTML || '<br>');
+			sync();
+		}
 		function command(key, val) {
+			if (key === 'removeFormat') return eraseFormatting();
 			restore();
 			document.execCommand(key, false, val);
 			sync();
@@ -357,7 +455,7 @@
 		visual.setAttribute('aria-pressed','true');
 		source.oninput=()=>{
 			set(source.value);
-			value=serialize(area);
+			value=readArea();
 			change(value);
 		};
 		function menu(target,label,values,apply){
@@ -390,7 +488,8 @@
 		color.type='color';color.title='Textfarbe';color.setAttribute('aria-label','Textfarbe');
 		color.onchange=()=>style('color',color.value);
 		holder.append(color);bar.append(holder);window.ContactPandaAdminUI?.enhanceColorPicker?.(color);
-		button(bar,'Formatierung entfernen',()=>command('removeFormat'),'M5 4h15M13 4 8 20M4 20h7M15 15l6 6m0-6-6 6');
+		button(bar,'Formatierung und Codes bereinigen',eraseFormatting,'M4 16 14 4q1-1 2 0l5 4q1 1 0 2L11 21H8l-4-4q-1-1 0-2M9 10l8 7M10 21h11');
+		button(bar,'Zeichenformatierung entfernen',()=>{restore();document.execCommand('removeFormat');sync()},'M5 4h15M13 4 8 20M4 20h7M15 15l6 6m0-6-6 6');
 		const menus=node('div'),row=node('div');
 		extra.append(menus,row);
 		const tools={
@@ -436,25 +535,55 @@
 		more.style.marginRight='auto';
 		source.style.cssText='width:100%;box-sizing:border-box;min-height:180px;font:14px/1.5 monospace';
 		function catalog(items){
+			const fields=options.wooFields && window.PandaWooFields;
+			if(fields) items=items.concat(fields.items);
 			pool.hidden=!items.length;
 			pool.replaceChildren(node('summary','Shortcodes einfügen'));
 			const filters=node('div'),search=node('input'),group=node('select'),list=node('div');
 			group.setAttribute('aria-label','Kategorie');group.add(new Option('Alle Kategorien',''));
 			search.type='search';search.placeholder='Shortcodes suchen';search.setAttribute('aria-label',search.placeholder);
 			filters.style.cssText=list.style.cssText=toolbar;
+			if(fields)list.style.cssText+=';max-height:240px;overflow:auto;align-content:flex-start';
 			filters.append(group,search);pool.append(filters,list,node('small','Zum Einfügen anklicken oder an die Textposition ziehen.'));
+			if(fields){
+				const manual=node('div'),type=node('select'),key=node('input');
+				manual.style.cssText=toolbar;
+				type.setAttribute('aria-label','Quelle des Meta-Keys');
+				for(const [id,title] of Object.entries(fields.sources))type.add(new Option(title,id));
+				key.placeholder='Meta-Key';key.setAttribute('aria-label','Meta-Key');key.maxLength=255;
+				manual.append(type,key);
+				const add=()=>{
+					const name=key.value.trim();
+					const flat=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+					if(!/^[\p{L}\p{N}_.:\/ -]+$/u.test(name)||/password|passwd|passwort|secret|token|key|nonce|auth|credential|session|cookie|salt|hash|license|licence|lizenz|payment|stripe|paypal|card|credit|cvv|cvc|iban|bank|capabilities|transaction|private|security|webhook/.test(flat)||(/^(?:_|wp_)/.test(name)&&!(type.value==='order_meta'&&/^_wc_(?:billing|shipping|other)\//.test(name)))){
+						key.setCustomValidity('Öffentlichen, nicht sensiblen Meta-Key angeben.');key.reportValidity();return;
+					}
+					const code='{'+type.value+':'+name+'}';
+					labels.set(code,fields.sources[type.value]+' · '+name);insert(code);key.value='';
+				};
+				key.oninput=()=>key.setCustomValidity('');
+				key.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+				button(manual,'Meta-Key einfügen',add);pool.append(manual);
+				pool.append(node('small','Nur für die Ausgabe freigegebene Daten verwenden. Mehrere Positionen werden mit Komma verbunden.'));
+			}
 			for(const item of items){
 				if(!item.code)continue;
 				const label=item.label||item.code, category=item.category||item.code.replace(/^[{[\s]+/,'').split(/[._:\s}\]]/)[0];
 				labels.set(item.code,label);
 				if(!Array.from(group.options).some(o=>o.value===category))group.add(new Option(category,category));
 				const chip=button(list,label,()=>insert(item.code));
+				if(fields)chip.style.cssText='max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto';
 				chip.draggable=true;chip.title=item.code;chip.dataset.group=category;
 				if(item.attr)chip.dataset[item.attr]=item.code;
 				chip.ondragstart=e=>{e.dataTransfer.setData('application/x-panda-token',item.code);e.dataTransfer.setData('text/plain',item.code)};
 			}
 			group.onchange=search.oninput=()=>{for(const chip of list.children)chip.hidden=!!(group.value&&chip.dataset.group!==group.value)||!(chip.title+' '+chip.textContent).toLowerCase().includes(search.value.toLowerCase())};
 			labelTokens();
+		}
+		if(options.plain){
+			bar.remove();extra.remove();more.remove();area.style.whiteSpace='pre-wrap';
+			html.textContent='Vorlagencode';html.setAttribute('aria-label','Vorlagencode');
+			area.addEventListener('beforeinput',e=>{if(e.inputType.startsWith('format'))e.preventDefault()});
 		}
 		catalog(options.items||[]);
 		set(initial);
@@ -496,4 +625,20 @@
 			});
 		});
 	window.PandaRichText = { mount, serialize, protect };
+	document.querySelectorAll('[data-pw-mapping]').forEach(row=>{
+		const select=row.previousElementSibling.querySelector('select'),field=row.querySelector('textarea');
+		const host=node('div');
+		field.after(host);
+		let control;
+		function toggle(){
+			const template=select.value==='template';
+			row.hidden=!template && select.value!=='fixed';
+			field.hidden=template;host.hidden=!template;
+			if(template){
+				if(!control)control=mount(host,field.value,v=>{field.value=v},{wooFields:true,plain:true,label:field.getAttribute('aria-label')});
+				else control.set(field.value);
+			}
+		}
+		select.addEventListener('change',toggle);toggle();
+	});
 })();
