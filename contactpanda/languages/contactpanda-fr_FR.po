@@ -679,3 +679,6 @@ msgstr "Les galeries de newsletter conservent les proportions des images et la p
 
 msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
 msgstr "La gomme nettoie la sélection ou le bloc entier. Les aperçus affichent le champ produit choisi et les noms sont lisibles dans la recherche."
+
+msgid "WordPress updates and plugin details now show the matching product icon, including cached update offers."
+msgstr "Les mises à jour et les détails des extensions affichent la bonne icône du produit, y compris pour les offres en cache."

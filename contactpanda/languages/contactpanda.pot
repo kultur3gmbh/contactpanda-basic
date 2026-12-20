@@ -11342,3 +11342,6 @@ msgstr ""
 
 msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
 msgstr ""
+
+msgid "WordPress updates and plugin details now show the matching product icon, including cached update offers."
+msgstr ""

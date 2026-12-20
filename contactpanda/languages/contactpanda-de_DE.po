@@ -10320,3 +10320,6 @@ msgstr "Newsletter-Galerien behalten Bildproportionen und die Position der Besch
 
 msgid "The eraser cleans selected text or the entire block. Newsletter previews display the selected product field and product searches show readable names."
 msgstr "Der Radiergummi bereinigt markierten Text oder den ganzen Textblock. Produktblöcke zeigen das gewählte Zusatzfeld auch in der Vorschau. Die Produktsuche zeigt lesbare Namen und Sonderzeichen."
+
+msgid "WordPress updates and plugin details now show the matching product icon, including cached update offers."
+msgstr "WordPress zeigt bei Aktualisierungen und in den Plugin-Details das passende Produktsymbol. Das gilt auch für bereits zwischengespeicherte Angebote."
