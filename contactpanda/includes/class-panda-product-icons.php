@@ -7,7 +7,7 @@ final class Panda_Product_Icons_V1 {
 		'contactpanda', 'contactpanda-plus', 'contactpanda-business', 'contactpanda-license-server',
 		'pandawoo-basic', 'pandawoo-flow', 'pandawoo-pro', 'pandawoo-quick',
 		'panda-seasons-free', 'panda-seasons', 'pandatranslate', 'pandatranslate-multilingual',
-		'pandamercury', 'pandacosmo-support',
+		'pandamercury', 'pandacosmo-support', 'pandaconnect-mcp',
 	);
 
 	public static function url( $slug ) {

@@ -11345,3 +11345,9 @@ msgstr ""
 
 msgid "WordPress updates and plugin details now show the matching product icon, including cached update offers."
 msgstr ""
+
+#: includes/class-contactpanda-plugin.php:2074
+msgid ""
+"PandaConnect MCP now shows its panda with the yellow plug and socket in the "
+"product catalog, WordPress updates and plugin details."
+msgstr ""

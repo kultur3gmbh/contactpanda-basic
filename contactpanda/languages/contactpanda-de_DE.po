@@ -10323,3 +10323,11 @@ msgstr "Der Radiergummi bereinigt markierten Text oder den ganzen Textblock. Pro
 
 msgid "WordPress updates and plugin details now show the matching product icon, including cached update offers."
 msgstr "WordPress zeigt bei Aktualisierungen und in den Plugin-Details das passende Produktsymbol. Das gilt auch für bereits zwischengespeicherte Angebote."
+
+#: includes/class-contactpanda-plugin.php:2074
+msgid ""
+"PandaConnect MCP now shows its panda with the yellow plug and socket in the "
+"product catalog, WordPress updates and plugin details."
+msgstr ""
+"PandaConnect MCP zeigt im Produktkatalog, in WordPress-Updates und in den "
+"Plugin-Details den Panda mit gelbem Stecker und gelber Buchse."

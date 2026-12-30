@@ -4,7 +4,7 @@ Tags: crm, contacts, companies, newsletter, woocommerce
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.9.142
+Stable tag: 0.9.143
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,6 +42,9 @@ To reproduce an expanded copy, use Prettier 3.6.2 with parser babel, singleQuote
 The WordPress.org distribution is prepared for community translations through translate.wordpress.org. Existing PO/MO catalogs remain maintained for separate distributions and are omitted only from the WordPress.org package. Before a WordPress language pack is available, untranslated strings fall back to English.
 
 == Changelog ==
+
+= 0.9.143 =
+* 2026-12-30 – PandaConnect MCP now shows its panda with the yellow plug and socket in the product catalog, WordPress updates and plugin details.
 
 = 0.9.142 – 2026-12-20 =
 * WordPress zeigt bei Aktualisierungen und in den Plugin-Details das passende Produktsymbol. Das gilt auch für bereits zwischengespeicherte Angebote.
